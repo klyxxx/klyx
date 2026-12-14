@@ -85,9 +85,14 @@ export function deterministicKlyxReply(
 
 function fallbackReply(
   message: string,
-  purpose?: GenerateReplyInput["purpose"]
+  purpose?: GenerateReplyInput["purpose"],
+  hasConversationHistory = false
 ): string {
   if (purpose === "personal_mission") {
+    if (hasConversationHistory) {
+      return "J’ai enregistré cette précision dans le fil de ta mission. Elle reste en préparation : aucune action externe n’a encore été exécutée.";
+    }
+
     return "J’ai compris l’objectif. KLYX peut t’aider à le structurer en étapes concrètes. Quelle est ta contrainte principale : le budget, le délai ou le résultat attendu ?";
   }
 
@@ -179,10 +184,19 @@ export async function generateKlyxAiReply(
     };
   }
 
+  const conversationHistory =
+    input.purpose === "personal_mission"
+      ? normalizedConversationHistory(input.conversationHistory)
+      : [];
+
   if (!isKlyxAiEnabled()) {
     return {
       mode: "fallback",
-      text: fallbackReply(message, input.purpose),
+      text: fallbackReply(
+        message,
+        input.purpose,
+        conversationHistory.length > 0
+      ),
     };
   }
 
@@ -190,10 +204,6 @@ export async function generateKlyxAiReply(
     normalizedMemorySummary(
       input.memorySummary
     );
-  const conversationHistory =
-    input.purpose === "personal_mission"
-      ? normalizedConversationHistory(input.conversationHistory)
-      : [];
 
   const userContext = [
     input.firstName
@@ -284,7 +294,11 @@ Mode mission personnelle :
     if (!text) {
       return {
         mode: "fallback",
-        text: fallbackReply(message, input.purpose),
+        text: fallbackReply(
+          message,
+          input.purpose,
+          conversationHistory.length > 0
+        ),
       };
     }
 
@@ -295,7 +309,11 @@ Mode mission personnelle :
   } catch {
     return {
       mode: "fallback",
-      text: fallbackReply(message, input.purpose),
+      text: fallbackReply(
+          message,
+          input.purpose,
+          conversationHistory.length > 0
+        ),
     };
   }
 }
