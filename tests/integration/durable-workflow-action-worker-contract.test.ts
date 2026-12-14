@@ -33,6 +33,8 @@ describe("KLYX durable workflow action worker", () => {
     expect(migration).toContain("v_job.lease_token is distinct from p_lease_token");
     expect(migration).toContain("v_job.lease_expires_at <= v_now");
     expect(migration).toContain("action.durable_job_id = v_job.id");
+    expect(migration).toContain("references public.ops_durable_jobs(id) on delete restrict");
+    expect(migration).toContain("v_workflow.mode <> 'request'");
     expect(migration).toContain("action.status = 'executed'");
     expect(migration).toContain("workflow_action.executed");
     expect(migration).toContain("revoke all on function public.klyx_record_workflow_action_result");
@@ -59,6 +61,7 @@ describe("KLYX durable workflow action worker", () => {
     expect(worker).toContain('jobTypes: [JOB_TYPE]');
     expect(worker).toContain('.from("klyx_workflow_actions")');
     expect(worker).toContain('.from("klyx_workflows")');
+    expect(worker).toContain('workflow.mode !== "request"');
     expect(worker).toContain('action.durable_job_id !== job.jobId');
     expect(worker).toContain("requirePayloadReferences(job)");
     expect(worker).toContain("isDurableWorkflowActionDispatchable");
