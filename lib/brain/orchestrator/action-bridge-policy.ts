@@ -12,7 +12,6 @@ import {
 export const DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST = [
   "search_market",
   "compute_matching",
-  "generate_quote",
 ] as const satisfies readonly WorkflowActionType[];
 
 export function isDurableWorkflowActionDispatchable(
