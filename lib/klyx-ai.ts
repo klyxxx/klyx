@@ -19,11 +19,12 @@ type GenerateReplyInput = {
   city?: string;
   accountType?: "client" | "provider";
   memorySummary?: string[];
+  purpose?: "information" | "personal_mission";
 };
 
 const KLYX_SYSTEM_PROMPT = `
 Tu es la voix conversationnelle officielle de KLYX.
-KLYX organise les services du quotidien en supprimant la complexité inutile.
+KLYX aide à faire avancer les missions du quotidien : organiser un service, comparer des options, préparer une démarche ou structurer un projet.
 
 Exigences de réponse :
 - comprendre l’intention réelle avant de répondre ;
@@ -79,8 +80,13 @@ export function deterministicKlyxReply(
 }
 
 function fallbackReply(
-  message: string
+  message: string,
+  purpose?: GenerateReplyInput["purpose"]
 ): string {
+  if (purpose === "personal_mission") {
+    return "J’ai compris l’objectif. KLYX peut t’aider à le structurer en étapes concrètes. Quelle est ta contrainte principale : le budget, le délai ou le résultat attendu ?";
+  }
+
   return (
     deterministicKlyxReply(message) ??
     "J’ai compris. Indique le service, la ville et le moment souhaité pour que KLYX puisse avancer précisément."
@@ -138,7 +144,9 @@ export async function generateKlyxAiReply(
   }
 
   const deterministicReply =
-    deterministicKlyxReply(message);
+    input.purpose === "personal_mission"
+      ? null
+      : deterministicKlyxReply(message);
 
   if (deterministicReply) {
     return {
@@ -150,7 +158,7 @@ export async function generateKlyxAiReply(
   if (!isKlyxAiEnabled()) {
     return {
       mode: "fallback",
-      text: fallbackReply(message),
+      text: fallbackReply(message, input.purpose),
     };
   }
 
@@ -186,7 +194,16 @@ export async function generateKlyxAiReply(
             {
               role: "system",
               content:
-                KLYX_SYSTEM_PROMPT,
+                input.purpose === "personal_mission"
+                  ? `${KLYX_SYSTEM_PROMPT}
+
+Mode mission personnelle :
+- reformule brièvement le résultat recherché ;
+- propose au maximum trois étapes réalistes ;
+- pose une seule question si une information essentielle manque ;
+- ne prétends jamais avoir recherché, comparé, envoyé, réservé, acheté ou modifié quoi que ce soit sans preuve issue d'un outil réellement exécuté ;
+- indique clairement ce que KLYX peut préparer maintenant et ce qui nécessite encore un outil ou l'accord de l'utilisateur.`
+                  : KLYX_SYSTEM_PROMPT,
             },
             {
               role: "user",
@@ -224,6 +241,7 @@ export async function generateKlyxAiReply(
               accountType:
                 input.accountType ??
                 null,
+              purpose: input.purpose ?? "information",
             },
           },
           maxOutputCharacters:
@@ -236,7 +254,7 @@ export async function generateKlyxAiReply(
     if (!text) {
       return {
         mode: "fallback",
-        text: fallbackReply(message),
+        text: fallbackReply(message, input.purpose),
       };
     }
 
@@ -247,7 +265,7 @@ export async function generateKlyxAiReply(
   } catch {
     return {
       mode: "fallback",
-      text: fallbackReply(message),
+      text: fallbackReply(message, input.purpose),
     };
   }
 }
