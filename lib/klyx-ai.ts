@@ -19,6 +19,10 @@ type GenerateReplyInput = {
   city?: string;
   accountType?: "client" | "provider";
   memorySummary?: string[];
+  conversationHistory?: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }>;
   purpose?: "information" | "personal_mission";
 };
 
@@ -91,6 +95,26 @@ function fallbackReply(
     deterministicKlyxReply(message) ??
     "J’ai compris. Indique le service, la ville et le moment souhaité pour que KLYX puisse avancer précisément."
   );
+}
+
+function normalizedConversationHistory(
+  value: GenerateReplyInput["conversationHistory"]
+): Array<{ role: "user" | "assistant"; content: string }> {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item): item is { role: "user" | "assistant"; content: string } =>
+        Boolean(item) &&
+        (item.role === "user" || item.role === "assistant") &&
+        typeof item.content === "string"
+    )
+    .slice(-8)
+    .map((item) => ({
+      role: item.role,
+      content: item.content.trim().slice(0, 1200),
+    }))
+    .filter((item) => item.content.length > 0);
 }
 
 function normalizedMemorySummary(
@@ -166,6 +190,10 @@ export async function generateKlyxAiReply(
     normalizedMemorySummary(
       input.memorySummary
     );
+  const conversationHistory =
+    input.purpose === "personal_mission"
+      ? normalizedConversationHistory(input.conversationHistory)
+      : [];
 
   const userContext = [
     input.firstName
@@ -198,6 +226,7 @@ export async function generateKlyxAiReply(
                   ? `${KLYX_SYSTEM_PROMPT}
 
 Mode mission personnelle :
+- utilise les messages précédents de la conversation pour conserver l'objectif initial et intégrer les nouvelles contraintes ;
 - reformule brièvement le résultat recherché ;
 - propose au maximum trois étapes réalistes ;
 - pose une seule question si une information essentielle manque ;
@@ -205,6 +234,7 @@ Mode mission personnelle :
 - indique clairement ce que KLYX peut préparer maintenant et ce qui nécessite encore un outil ou l'accord de l'utilisateur.`
                   : KLYX_SYSTEM_PROMPT,
             },
+            ...conversationHistory,
             {
               role: "user",
               content:
