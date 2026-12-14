@@ -20,6 +20,10 @@ export type KlyxTurnModel = {
   content: string;
   variant?: "text" | "thinking" | "error" | "groundedAction";
   action?: AssistantAction;
+  mission?: {
+    label: string;
+    status: string;
+  };
 };
 
 export type ReadyTurnModel = {
@@ -50,10 +54,12 @@ export function KlyxTurn({
   content,
   variant = "text",
   action,
+  mission,
 }: {
   content: string;
   variant?: KlyxTurnModel["variant"];
   action?: AssistantAction;
+  mission?: KlyxTurnModel["mission"];
 }) {
   if (variant === "thinking") {
     return (
@@ -67,6 +73,12 @@ export function KlyxTurn({
   return (
     <div className="max-w-[92%] text-sm leading-7 text-foreground sm:max-w-[82%]">
       <p className="whitespace-pre-wrap">{content}</p>
+      {mission && (
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-border/70 px-3 py-1 text-xs text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
+          <span>{mission.label} · {mission.status}</span>
+        </p>
+      )}
       {action && (
         <Link
           href={action.href}
