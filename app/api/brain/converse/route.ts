@@ -470,6 +470,7 @@ export async function POST(request: Request) {
       const missionReply = await generateKlyxAiReply({
         message,
         firstName: canonicalProfile.firstName || undefined,
+        conversationHistory: conversationState?.history ?? [],
         purpose: "personal_mission",
       });
       reply = missionReply.text;
@@ -495,6 +496,9 @@ export async function POST(request: Request) {
       context: {
         assistantIntent: route.intent,
         intentConfidence: route.confidence,
+        ...(route.intent === "personal_task"
+          ? { missionObjective: message }
+          : {}),
       },
     });
 
