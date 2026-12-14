@@ -35,6 +35,14 @@ describe("KLYX personal mission first vertical", () => {
     expect(migration).toContain("p_mode not in ('request', 'earn', 'personal')");
     expect(migration).toContain("v_workflow.mode in ('request', 'personal')");
     expect(migration).not.toContain("create table public.klyx_personal_missions");
+    // RETURNS TABLE exposes workflow_id as a PL/pgSQL output variable.
+    // The replacement transition RPC must qualify table columns to avoid
+    // shadowing that output variable at runtime.
+    expect(migration).toContain("update public.klyx_workflow_steps as s");
+    expect(migration).toContain("where s.workflow_id = v_workflow.id");
+    expect(migration).toContain("update public.klyx_workflows as w");
+    expect(migration).toContain("where w.id = v_workflow.id");
+    expect(migration).not.toMatch(/where\\s+workflow_id\\s*=/i);
   });
 
   it("defines a separate personal lifecycle with a verification boundary", () => {
