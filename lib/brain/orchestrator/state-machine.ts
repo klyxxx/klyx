@@ -85,7 +85,9 @@ const PERSONAL_TRANSITIONS: Record<
   comprehension: ["plan", "intention"],
   plan: ["execution", "comprehension"],
   execution: ["verification", "plan"],
-  verification: ["closure", "execution"],
+  // Closure is intentionally not an ordinary transition. The server-only
+  // completion RPC requires a verified durable-job receipt.
+  verification: ["execution"],
   closure: [],
 };
 

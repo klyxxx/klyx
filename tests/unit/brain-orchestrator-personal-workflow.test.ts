@@ -30,9 +30,18 @@ describe("personal workflow state machine", () => {
       "plan",
     ]);
     expect(allowedNextWorkflowSteps("personal", "verification")).toEqual([
-      "closure",
       "execution",
     ]);
+  });
+
+  it("does not allow a direct verification-to-closure transition", () => {
+    expect(() =>
+      assertWorkflowTransition({
+        mode: "personal",
+        from: "verification",
+        to: "closure",
+      })
+    ).toThrow("KLYX_WORKFLOW_TRANSITION_INVALID:verification->closure");
   });
 
   it("rejects transitions into marketplace-only steps", () => {
