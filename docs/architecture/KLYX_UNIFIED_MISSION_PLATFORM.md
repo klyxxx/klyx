@@ -34,7 +34,7 @@ Ne pas créer une deuxième queue, un deuxième ledger, une deuxième autorité 
 
 ## Ce qui existe déjà et ce qui manque réellement
 
-KLYX possède déjà une orchestration persistée en production pour ses parcours actuels :
+KLYX possède déjà dans son code une orchestration persistée sur Supabase pour ses parcours actuels :
 - `lib/brain/orchestrator/repository.ts` lit et modifie les workflows via Supabase et les RPC ;
 - `klyx_workflows`, `klyx_workflow_steps` et `klyx_workflow_events` stockent l'état, les étapes et l'audit ;
 - les transitions sont protégées par compte, version attendue et règles d'état ;
