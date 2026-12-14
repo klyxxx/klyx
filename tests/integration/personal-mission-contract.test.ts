@@ -71,7 +71,7 @@ describe("KLYX personal mission first vertical", () => {
   it("shows a persisted mission indicator in the conversation", () => {
     expect(thread).toContain('workflow?.mode !== "personal"');
     expect(thread).toContain("mission={turn.mission}");
-    expect(turns).toContain("Mission");
     expect(turns).toContain("mission.label");
+    expect(turns).toContain("mission.status");
   });
 });
