@@ -1,7 +1,9 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { isDurableWorkflowActionDispatchable } from "@/lib/brain/orchestrator/action-bridge-policy";
+import {
+  isDurableWorkflowActionDispatchable,
+} from "@/lib/brain/orchestrator/action-bridge-policy";
 import {
   allowedNextWorkflowSteps,
   assertWorkflowTransition,
@@ -281,6 +283,38 @@ export async function findLatestActiveWorkflow(params: {
   return snapshotFromRow(data as WorkflowRow);
 }
 
+export type WorkflowActionStatus =
+  | "proposed"
+  | "awaiting_confirmation"
+  | "authorized"
+  | "executing"
+  | "executed"
+  | "blocked"
+  | "failed"
+  | "cancelled";
+
+function workflowActionStatus(value: unknown): WorkflowActionStatus {
+  const statuses: readonly WorkflowActionStatus[] = [
+    "proposed",
+    "awaiting_confirmation",
+    "authorized",
+    "executing",
+    "executed",
+    "blocked",
+    "failed",
+    "cancelled",
+  ];
+
+  if (
+    typeof value !== "string" ||
+    !statuses.includes(value as WorkflowActionStatus)
+  ) {
+    throw new Error("KLYX_WORKFLOW_ACTION_STATUS_INVALID");
+  }
+
+  return value as WorkflowActionStatus;
+}
+
 export async function proposeWorkflowAction(params: {
   accountId: string;
   workflow: WorkflowSnapshot;
@@ -289,7 +323,7 @@ export async function proposeWorkflowAction(params: {
   input?: Record<string, unknown>;
 }): Promise<{
   id: string;
-  status: "proposed" | "awaiting_confirmation";
+  status: WorkflowActionStatus;
   mutationClass: "read" | "reversible" | "sensitive";
   requiresConfirmation: boolean;
   automaticExecutionAllowed: false;
@@ -331,10 +365,7 @@ export async function proposeWorkflowAction(params: {
 
       return {
         id: String(existing.id),
-        status:
-          existing.status === "awaiting_confirmation"
-            ? "awaiting_confirmation"
-            : "proposed",
+        status: workflowActionStatus(existing.status),
         mutationClass: existing.mutation_class,
         requiresConfirmation: Boolean(existing.requires_confirmation),
         automaticExecutionAllowed: false,
@@ -346,10 +377,7 @@ export async function proposeWorkflowAction(params: {
 
   return {
     id: String(data.id),
-    status:
-      data.status === "awaiting_confirmation"
-        ? "awaiting_confirmation"
-        : "proposed",
+    status: workflowActionStatus(data.status),
     mutationClass: data.mutation_class,
     requiresConfirmation: Boolean(data.requires_confirmation),
     automaticExecutionAllowed: false,
