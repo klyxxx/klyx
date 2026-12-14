@@ -556,6 +556,34 @@ async function processClaimedAction(input: {
       };
     }
 
+    // A DB acknowledgement can be lost after the receipt transaction commits.
+    // Re-read canonical state before treating the attempt as a failure.
+    if (loaded) {
+      const latest = await loadCanonicalAction(input.job).catch(() => null);
+
+      if (latest?.action.status === "executed" && latest.action.result_ref) {
+        try {
+          await completeKlyxDurableJob({
+            jobId: input.job.jobId,
+            leaseToken: input.job.leaseToken,
+            workerId: input.workerId,
+            resultRef: latest.action.result_ref,
+          });
+          return {
+            completed: true,
+            retried: false,
+            deadLettered: false,
+          };
+        } catch {
+          return {
+            completed: false,
+            retried: true,
+            deadLettered: false,
+          };
+        }
+      }
+    }
+
     const details = errorDetails(error);
 
     if (loaded) {
