@@ -63,10 +63,10 @@ export async function POST(
       );
     }
 
-    let body: { decision?: unknown };
+    let parsedBody: unknown;
 
     try {
-      body = (await request.json()) as { decision?: unknown };
+      parsedBody = await request.json();
     } catch {
       return NextResponse.json(
         { error: "Corps de requête JSON invalide." },
@@ -74,7 +74,18 @@ export async function POST(
       );
     }
 
-    const decision = body.decision;
+    if (
+      !parsedBody ||
+      typeof parsedBody !== "object" ||
+      Array.isArray(parsedBody)
+    ) {
+      return NextResponse.json(
+        { error: "Corps de requête invalide." },
+        { status: 400 }
+      );
+    }
+
+    const decision = (parsedBody as { decision?: unknown }).decision;
 
     if (decision !== "approved" && decision !== "rejected") {
       return NextResponse.json(
