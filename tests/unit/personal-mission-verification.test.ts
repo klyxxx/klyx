@@ -47,7 +47,7 @@ describe("personal mission verification evidence", () => {
     expect(() =>
       assertPersonalMissionVerificationEvidence({
         ...validEvidence,
-        verifier: "assistant" as "klyx_server",
+        verifier: "assistant" as unknown as "klyx_server",
       })
     ).toThrow("KLYX_PERSONAL_MISSION_EVIDENCE_TYPE_INVALID");
   });
