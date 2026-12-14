@@ -153,7 +153,8 @@ function personalMissionPresentation(
     nl: { label: "Missie opgeslagen", active: "In voorbereiding", done: "Voltooid" },
     de: { label: "Aufgabe gespeichert", active: "In Vorbereitung", done: "Abgeschlossen" },
   } as const;
-  const language = locale in labels ? (locale as keyof typeof labels) : "fr";
+  const languageCode = locale.toLowerCase().split("-")[0];
+  const language = languageCode in labels ? (languageCode as keyof typeof labels) : "fr";
   const selected = labels[language];
 
   return {
@@ -877,6 +878,7 @@ export default function AssistantThread() {
                       content={turn.content}
                       variant={turn.variant}
                       action={turn.action}
+                      mission={turn.mission}
                     />
                   )}
                 </li>
