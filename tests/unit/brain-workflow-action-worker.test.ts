@@ -14,6 +14,7 @@ describe("durable workflow action worker contract", () => {
       countryCode: "be",
       date: "2026-12-20",
       time: "09:30",
+      endTime: "11:30",
       durationHours: 2,
       budgetMax: 120,
       pricingType: "hourly",
@@ -29,8 +30,9 @@ describe("durable workflow action worker contract", () => {
     expect(url.searchParams.get("service")).toBe("cleaning");
     expect(url.searchParams.get("city")).toBe("Bruxelles");
     expect(url.searchParams.get("country")).toBe("BE");
-    expect(url.searchParams.get("time")).toBe("09:30");
-    expect(url.searchParams.get("duration")).toBe("2");
+    expect(url.searchParams.get("start")).toBe("09:30");
+    expect(url.searchParams.get("end")).toBe("11:30");
+    expect(url.searchParams.get("duration")).toBeNull();
     expect(url.searchParams.get("budget")).toBe("120");
     expect(url.searchParams.get("sql")).toBeNull();
     expect(url.searchParams.get("url")).toBeNull();
