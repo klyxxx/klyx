@@ -1,6 +1,6 @@
 # Durable Workflow Action Bridge — Design
 
-Status: design proposal only. No production migration or runtime behavior is changed by this document.
+Status: phase 1 implementation is on `feat/durable-workflow-action-bridge` and tracked in PR #1002. It is not deployed; the migration has not been applied to production. Worker activation remains disabled by default.
 
 ## Objective
 
@@ -128,3 +128,23 @@ Recovery must be idempotent and fenced by action/job IDs and lease tokens. It mu
 - Claiming exactly-once execution. The system is at-least-once with idempotency and reconciliation.
 - Automatically redriving financial or irreversible operations.
 - Deleting legacy orchestration code before all callers and persisted records are migrated and measured.
+
+
+## Phase 1 implementation boundary
+
+The current branch implements the authenticated user-confirmation record, transactional dispatch RPC, action/job link, receipt persistence, DLQ failure transition, authenticated dispatch endpoint, and a protected worker tick endpoint.
+
+The executable registry intentionally contains only:
+- `search_market`
+- `compute_matching`
+
+Both call the existing provider-search core with a strict, validated filter object. Queue payloads contain only `workflow_id` and `action_id`; the worker reloads the canonical input from `klyx_workflow_actions`. Stored receipts omit first name, last name, and avatar URL.
+
+`generate_quote` is excluded. The current quote creation endpoint inserts a row into `service_quotes`, so it is not treated as a read-only search action. Its policy now requires explicit confirmation and has no worker executor until its exact product semantics and compensation path are defined.
+
+The worker tick is exposed at `POST /api/ops/workflow-action-worker-tick`. It requires:
+- `KLYX_WORKFLOW_ACTION_WORKER_ENABLED=1`;
+- `KLYX_WORKFLOW_ACTION_WORKER_TOKEN` with at least 32 characters;
+- a deployed Vercel commit SHA.
+
+No cron schedule is enabled by this PR. No production secrets, database migration, deployment, or worker activation have been configured.
