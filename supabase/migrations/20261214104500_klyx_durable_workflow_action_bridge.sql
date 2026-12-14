@@ -140,17 +140,13 @@ begin
   );
 
   update public.klyx_workflow_actions as action
-     set status = case when v_decision = 'approved' then 'authorized' else 'blocked' end,
-         authorized_at = case when v_decision = 'approved' then v_now else null end,
-         error_code = case when v_decision = 'rejected' then 'USER_REJECTED' else null end,
-         authorization_context = case
-           when v_decision = 'approved' then
-             pg_catalog.jsonb_build_object(
-               'principal_type', 'user',
-               'profile_id', p_profile_id,
-               'confirmed_at', v_now
-             )
-           else action.authorization_context
+     set status = case
+           when v_decision = 'rejected' then 'blocked'
+           else action.status
+         end,
+         error_code = case
+           when v_decision = 'rejected' then 'USER_REJECTED'
+           else action.error_code
          end,
          updated_at = v_now
    where action.id = v_action.id
@@ -168,7 +164,7 @@ begin
     v_workflow.id,
     p_account_id,
     case when v_decision = 'approved'
-      then 'workflow_action.confirmed'
+      then 'workflow_action.confirmation_recorded'
       else 'workflow_action.rejected'
     end,
     'user',
@@ -371,6 +367,6 @@ comment on function public.klyx_dispatch_workflow_action(uuid, uuid) is
 comment on function public.klyx_record_workflow_action_confirmation(
   uuid, uuid, uuid, uuid, text, jsonb
 ) is
-  'Records one immutable user confirmation after the trusted API verifies the authenticated user, account and active profile.';
+  'Records one immutable user decision after the trusted API verifies identity. Approval alone does not authorize actions with unresolved principal requirements.';
 
 commit;
