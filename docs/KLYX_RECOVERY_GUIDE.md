@@ -1,5 +1,13 @@
 # KLYX — Guide de récupération et de reprise
 
+## Production incident
+
+For a production outage, security/privacy incident, Supabase/Auth failure, payment/webhook anomaly or data-integrity concern, use:
+
+`docs/operations/KLYX_INCIDENT_RUNBOOK.md`
+
+This recovery guide is primarily for local/project recovery. Do not use local recovery shortcuts as a production incident procedure.
+
 ## 1. Source de vérité entre conversations
 
 Lorsqu'une nouvelle conversation ou un nouvel agent reprend KLYX, lui transmettre :
@@ -75,6 +83,10 @@ Ne pas lancer sans demande explicite et plan de migration :
 Ne jamais confondre une migration présente dans une branche avec une migration appliquée en production. Pas de déploiement production ni Stripe LIVE sans autorisation explicite.
 
 ## 6. Sécurité produit
+
+KLYX may automatically execute reversible/non-transactional agent steps such as understanding a need, searching providers and choosing a candidate.
+
+Booking and payment remain separate boundaries: confirming a booking must never silently trigger payment.
 
 - Pas de dispatch arbitraire depuis le prompt ; handlers typés et explicitement enregistrés.
 - Contrôler côté serveur compte, permissions, budget, quotas, idempotence et appartenance à la mission.
