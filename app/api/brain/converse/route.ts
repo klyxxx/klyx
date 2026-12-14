@@ -484,7 +484,7 @@ export async function POST(request: Request) {
     } else {
       reply =
         route.clarificationQuestion ??
-        "Tu veux que KLYX trouve un service, cherche des missions rémunérées ou gère une mission existante ?";
+        "Tu veux que KLYX trouve un service, cherche des missions rémunérées, organise une tâche personnelle ou réponde à une question ?";
     }
 
     const workflow = await resolveAssistantWorkflow({
@@ -516,7 +516,8 @@ export async function POST(request: Request) {
         payload,
         aiMode,
         routedIntent: route.intent,
-        deterministicSafety: route.intent !== "information",
+        deterministicSafety:
+          route.intent !== "information" && route.intent !== "personal_task",
       },
       {
         headers: rateLimitResponseHeaders(policy, rateLimit),
