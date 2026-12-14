@@ -23,7 +23,6 @@ describe("durable workflow action bridge policy", () => {
     expect(allowed).toEqual([
       "search_market",
       "compute_matching",
-      "generate_quote",
     ]);
   });
 
