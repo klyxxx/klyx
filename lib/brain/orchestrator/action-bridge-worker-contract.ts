@@ -45,7 +45,11 @@ function textField(
 ): string {
   const value = input[key];
   if (typeof value !== "string") return "";
-  return value.trim().slice(0, maximum);
+  const normalized = value.trim();
+  if (normalized.length > maximum) {
+    throw new Error("KLYX_WORKFLOW_ACTION_FILTER_TOO_LONG");
+  }
+  return normalized;
 }
 
 function optionalTime(value: string): string | null {
