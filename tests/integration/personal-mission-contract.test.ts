@@ -73,6 +73,8 @@ describe("KLYX personal mission first vertical", () => {
   it("constrains AI planning and does not claim that external actions happened", () => {
     expect(ai).toContain("Mode mission personnelle");
     expect(ai).toContain("normalizedConversationHistory");
+    expect(ai).toContain("hasConversationHistory");
+    expect(ai).toContain("aucune action externe n’a encore été exécutée");
     expect(ai).toContain("ne prétends jamais avoir recherché, comparé");
     expect(route).toContain('route.intent !== "personal_task"');
   });
