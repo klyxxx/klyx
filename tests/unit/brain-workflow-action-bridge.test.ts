@@ -26,6 +26,12 @@ describe("durable workflow action bridge policy", () => {
     ]);
   });
 
+  it("fails closed for unknown action types", () => {
+    expect(
+      isDurableWorkflowActionDispatchable("arbitrary_action_from_model")
+    ).toBe(false);
+  });
+
   it("fails closed for reversible, sensitive and non-server actions", () => {
     const blocked: WorkflowActionType[] = [
       "generate_quote",
