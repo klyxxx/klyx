@@ -1,43 +1,134 @@
 {
-    "schemaVersion":  1,
-    "project":  "KLYX",
-    "updatedAt":  "2026-08-14",
-    "repository":  {
-                       "localPath":  "C:\\Users\\fenjo\\Documents\\klyx",
-                       "github":  "klyxxx/klyx",
-                       "branch":  "main"
-                   },
-    "product":  {
-                    "market":  "Brussels, Belgium",
-                    "language":  "fr",
-                    "initialCategories":  [
-                                              "babysitting",
-                                              "cleaning",
-                                              "moving",
-                                              "handyman"
-                                          ],
-                    "revenueGoalEur":  100000,
-                    "revenueDeadline":  "2029-08-01"
-                },
-    "development":  {
-                        "lastConfirmedStep":  "13.60",
-                        "currentStep":  "13.61",
-                        "currentStepStatus":  "pending-final-verification",
-                        "nextStep":  "13.62",
-                        "paidApiMode":  "disabled",
-                        "targetDevelopmentCostEur":  0
-                    },
-    "safety":  {
-                   "automaticExecutionAllowed":  false,
-                   "explicitConfirmationRequired":  true,
-                   "llmCanControlUserReply":  false,
-                   "paidOpenAiCallsEnabled":  false
-               },
-    "verification":  [
-                         "npm.cmd test",
-                         "npx.cmd tsc --noEmit --pretty false",
-                         "npm.cmd run build"
-                     ],
-    "canonicalMigration":  "supabase/migrations/20260814000000_klyx_canonical_baseline.sql",
-    "secretsIncluded":  false
+  "schemaVersion": 2,
+  "project": "KLYX",
+  "updatedAt": "2026-12-14T17:26:00+01:00",
+  "repository": {
+    "github": "klyxxx/klyx",
+    "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
+    "defaultBranch": "main",
+    "workingBranch": "feat/unified-mission-platform-foundation",
+    "pullRequest": 1003,
+    "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
+    "pullRequestState": "open-draft",
+    "headSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
+    "merged": false
+  },
+  "product": {
+    "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
+    "launchMarket": "Belgium",
+    "expansionApproach": "Progressive, validated market by market",
+    "requiredPlatforms": ["web", "mobile", "desktop"],
+    "commercialModel": {
+      "freeAccess": "planned",
+      "perToolAccessHours": 24,
+      "optionalSubscription": "planned",
+      "status": "not yet implemented or commercially validated"
+    }
+  },
+  "platforms": {
+    "web": {
+      "stack": "Next.js",
+      "state": "existing web application and PWA",
+      "personalMissionUi": "implemented in PR 1003 for web chat"
+    },
+    "mobile": {
+      "stack": "Expo 57 / React Native 0.86",
+      "state": "existing native client",
+      "personalMissionUi": "mission dossier/status parity not yet implemented"
+    },
+    "desktop": {
+      "stack": "to be selected after shared contracts stabilize",
+      "state": "native Windows/macOS application not yet present"
+    }
+  },
+  "implementation": {
+    "architectureRule": "Extend existing systems; do not rebuild or duplicate identity, memory, workflow queue, ledger, or backend.",
+    "existingAuthorities": [
+      "Supabase Auth and profiles",
+      "klyx_workflows / klyx_workflow_steps / klyx_workflow_events",
+      "ops_durable_jobs",
+      "ops_events and Human Operations",
+      "existing Stripe and canonical ledger",
+      "existing Next.js web and Expo mobile clients"
+    ],
+    "personalMission": {
+      "status": "partially implemented in open PR 1003",
+      "intent": "personal_task",
+      "workflowMode": "personal",
+      "webWorkflowStatus": "visible in conversation UI",
+      "productionMigrationApplied": false,
+      "providerSearchHandler": "not implemented",
+      "resultArtifactPersistence": "not implemented",
+      "mobileMissionUi": "not implemented",
+      "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
+    },
+    "remaining": [
+      "Fix latest KLYX UX / Visual Certification failure",
+      "Implement first typed non-sensitive durable-job handler",
+      "Persist and verify result artifacts",
+      "Implement mobile mission dossier and resume behavior",
+      "Implement tool registry, 24-hour entitlement, quotas and optional subscription",
+      "Build native desktop client",
+      "Run user validation and measure per-mission costs"
+    ]
+  },
+  "ci": {
+    "verifiedHeadSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
+    "workflowRunId": 49329478185,
+    "workflowRunUrl": "https://github.com/klyxxx/klyx/actions/runs/49329478185",
+    "overallState": "failure",
+    "playwrightBrowserVerification": "success",
+    "unitIntegrationTests": "success",
+    "typescript": "success",
+    "productionBuild": "success",
+    "uxVisualCertification": "failure",
+    "otherCertifications": {
+      "security": "success",
+      "goldenPath": "success",
+      "completeEngine": "success",
+      "performance": "success",
+      "providerStorageGolden": "success",
+      "autonomousOffline": "success",
+      "tolgeeCatalog": "success"
+    },
+    "stripeTestSpecializedRuns": "skipped by workflow conditions",
+    "stripeLivePaymentExecuted": false,
+    "failureDiagnosis": "Read the UX visual certification artifact; exact failing assertions not yet established."
+  },
+  "costs": {
+    "zeroCostConstructionRequired": false,
+    "paidServicesAllowed": true,
+    "paidServicesPolicy": "Explicitly approved, budgeted, capped and measured; never enable spending or recurring plans silently.",
+    "zeroMode": "Retained for deterministic tests that must not call external providers.",
+    "guardedMode": "Intended for approved paid providers with quotas, budgets and telemetry."
+  },
+  "safety": {
+    "llmIsBusinessAuthority": false,
+    "arbitraryPromptToActionDispatch": false,
+    "automaticExecutionAllowedForSensitiveActions": false,
+    "explicitConfirmationRequired": [
+      "market publication",
+      "final provider selection",
+      "booking",
+      "payment",
+      "refund or financially sensitive cancellation",
+      "other sensitive or legally engaging external actions"
+    ],
+    "verifiedEvidenceRequiredForCompletion": true,
+    "neverExposeSecrets": true,
+    "productionMigrationsRequireExplicitApproval": true,
+    "productionDeploymentsRequireExplicitApproval": true
+  },
+  "verificationCommands": [
+    "npm.cmd test",
+    "npx.cmd tsc --noEmit --pretty false",
+    "npm.cmd run build",
+    "npm --prefix mobile run typecheck"
+  ],
+  "nextAction": {
+    "priority": 1,
+    "task": "Inspect the KLYX UX / Visual Certification artifact from run 49329478185, identify the exact failing assertions and fix only those on feat/unified-mission-platform-foundation.",
+    "doNotStartNewFeatureBefore": "Latest PR head has fully green required CI."
+  },
+  "secretsIncluded": false
 }
