@@ -6,7 +6,7 @@ begin;
 
 alter table public.klyx_workflow_actions
   add column if not exists durable_job_id uuid
-  references public.ops_durable_jobs(id) on delete set null;
+  references public.ops_durable_jobs(id) on delete restrict;
 
 alter table public.klyx_workflow_actions
   add column if not exists result_ref text;
@@ -255,6 +255,10 @@ begin
     raise exception 'KLYX_WORKFLOW_ACTION_DISPATCH_FORBIDDEN';
   end if;
 
+  if v_workflow.mode <> 'request' then
+    raise exception 'KLYX_WORKFLOW_ACTION_MODE_NOT_DISPATCHABLE';
+  end if;
+
   -- First rollout is deliberately read-only. Sensitive and reversible
   -- mutations cannot enter this queue through this RPC, even if authorized.
   v_dispatchable :=
@@ -479,6 +483,10 @@ begin
 
   if v_workflow.status not in ('active', 'waiting') then
     raise exception 'KLYX_WORKFLOW_ACTION_WORKFLOW_TERMINAL';
+  end if;
+
+  if v_workflow.mode <> 'request' then
+    raise exception 'KLYX_WORKFLOW_ACTION_MODE_NOT_DISPATCHABLE';
   end if;
 
   if v_action.action_type not in ('search_market', 'compute_matching')
