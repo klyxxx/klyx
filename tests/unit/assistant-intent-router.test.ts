@@ -12,6 +12,33 @@ describe("routeAssistantIntent", () => {
     ).toBe("service_need");
   });
 
+  it("routes a shopping comparison as a personal task", () => {
+    expect(
+      routeAssistantIntent(
+        "Compare les prix des meilleurs ordinateurs portables à moins de 800 €.",
+        { locale: "fr" }
+      ).intent
+    ).toBe("personal_task");
+  });
+
+  it("routes administrative preparation as a personal task", () => {
+    expect(
+      routeAssistantIntent(
+        "Aide-moi à préparer une demande de résiliation d'abonnement.",
+        { locale: "fr" }
+      ).intent
+    ).toBe("personal_task");
+  });
+
+  it("keeps follow-up constraints inside the personal task", () => {
+    expect(
+      routeAssistantIntent("Moins de 800 euros", {
+        locale: "fr",
+        previousIntent: "personal_task",
+      }).intent
+    ).toBe("personal_task");
+  });
+
   it("routes an income search", () => {
     const result = routeAssistantIntent(
       "Je suis libre samedi, je veux gagner environ 100 € près de chez moi.",
