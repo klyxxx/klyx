@@ -1,23 +1,31 @@
-Continue my existing KLYX project.
+CONTINUER LE DÉPÔT KLYX EXISTANT — NE PAS RECONSTRUIRE.
 
-Read docs/KLYX_MASTER_STATE.md before doing anything.
+Dépôt : https://github.com/klyxxx/klyx
+Branche de travail au dernier état connu : feat/unified-mission-platform-foundation
+PR : https://github.com/klyxxx/klyx/pull/1003
 
-Current position is documented there.
+À lire avant toute action :
+1. AGENTS.md
+2. docs/KLYX_MASTER_STATE.md
+3. docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md
+4. docs/KLYX_CONTINUITY_STATE.json
 
-Do not restart or redesign completed work.
+Dernier état connu (14/12/2026) :
+- PR #1003 ouverte en brouillon, HEAD 2b400a90202698a8978b9e90594f4f17ce57b2d0.
+- Première tranche de mission personnelle persistée dans le workflow Supabase existant.
+- CI : tests, TypeScript, build et Playwright browser verification réussis ; KLYX UX / Visual Certification en échec.
+- Migrations de la PR non appliquées en production.
+- Handler personal_provider_search, persistance des résultats, UI mobile et desktop natif restent à construire.
 
-If I report an error, fix only the current step.
-If I say "send codes", advance.
+PREMIÈRE ACTION : lire l'artifact du job UX / Visual Certification du run https://github.com/klyxxx/klyx/actions/runs/49329478185, identifier l'échec réel, corriger seulement celui-ci, puis remettre la CI entièrement au vert.
 
-Use complete files or autonomous PowerShell blocks.
-
-Always verify with:
-npm.cmd test
-npx.cmd tsc --noEmit --pretty false
-npm.cmd run build
-
-Keep development at 0 €.
-Keep paid OpenAI calls disabled.
-Never expose .env.local.
-automaticExecutionAllowed=false.
-Explicit confirmation is required before publication, provider selection, booking and payment.
+RÈGLES :
+- Étendre l'existant ; aucun doublon de queue, ledger, identité, mémoire ou backend.
+- Le développement à 0 € n'est plus obligatoire ; toute dépense doit être autorisée, plafonnée et mesurée.
+- Aucun changement de production, migration Supabase liée, déploiement ou paiement LIVE sans autorisation explicite.
+- LLM ne fait pas autorité ; handlers typés, permissions serveur, idempotence et preuve de résultat obligatoires.
+- Confirmation avant publication, sélection finale du prestataire, réservation, paiement, remboursement ou action sensible.
+- Ne jamais exposer .env.local, secrets, tokens ou mots de passe.
+- Une évolution à la fois ; fichiers complets ou patch autonome ; chemins et commandes exacts.
+- Vérifier npm.cmd test, npx.cmd tsc --noEmit --pretty false, npm.cmd run build ; typecheck mobile si concerné.
+- Ne pas reprendre l'ancien état 13.61 / zéro euro.
