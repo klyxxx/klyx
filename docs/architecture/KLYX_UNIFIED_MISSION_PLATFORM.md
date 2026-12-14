@@ -32,11 +32,21 @@ Réutiliser les autorités existantes :
 
 Ne pas créer une deuxième queue, un deuxième ledger, une deuxième autorité d'identité ou une deuxième mémoire utilisateur.
 
-## Limite importante à résoudre
+## Ce qui existe déjà et ce qui manque réellement
 
-`lib/durable-orchestration-engine.ts` définit une machine d'état utile et déterministe. Sa documentation indique cependant que la certification actuelle utilise des adaptateurs Supabase factices en mémoire. Ce n'est pas encore une preuve d'un adaptateur de persistance Supabase de production pour les workflows génériques.
+KLYX possède déjà une orchestration persistée en production pour ses parcours actuels :
+- `lib/brain/orchestrator/repository.ts` lit et modifie les workflows via Supabase et les RPC ;
+- `klyx_workflows`, `klyx_workflow_steps` et `klyx_workflow_events` stockent l'état, les étapes et l'audit ;
+- les transitions sont protégées par compte, version attendue et règles d'état ;
+- la continuité peut réattacher un workflow orphelin après suppression d'une conversation.
 
-Le worker durable existant est actuellement spécialisé sur la réconciliation financière et la livraison d'alertes critiques. Il ne faut pas lui ajouter des tâches arbitraires sans registre de handlers explicites, autorisations, quotas et limites de ressources.
+Cette autorité couvre actuellement les modes `request` et `earn`. La première tranche de la nouvelle plateforme étend cette même autorité avec le mode `personal`, au lieu de créer une seconde base de workflows.
+
+Attention à ne pas confondre deux implémentations :
+- `lib/brain/orchestrator/repository.ts` est le repository actuellement connecté aux RPC Supabase ;
+- `lib/durable-orchestration-engine.ts` est un moteur déterministe distinct dont la certification utilise des adaptateurs factices en mémoire. Il ne doit pas être présenté comme un adaptateur Supabase de production.
+
+Le worker durable existant traite notamment la réconciliation financière et les alertes critiques. Les missions quotidiennes devront être reliées au moteur `ops_durable_jobs` par des handlers explicitement enregistrés, sans dispatch arbitraire depuis un prompt.
 
 ## Architecture cible
 
@@ -123,10 +133,10 @@ Les trois surfaces utilisent le même backend, les mêmes missions, les mêmes d
 ## Plan d'implémentation proposé
 
 ### Phase A — Fondation persistante des missions
-1. Cartographier précisément les tables et RPC existantes de l'orchestrateur et des jobs.
-2. Implémenter un adaptateur Supabase transactionnel pour `KlyxOrchestrationStore`, ou adapter le contrat si la base possède déjà une autorité équivalente.
-3. Persister workflow, commandes idempotentes et événements de façon atomique.
-4. Relier les actions en attente au système durable de jobs existant via un outbox / mécanisme de reprise transactionnel ; éviter le crash entre persistance de l'action et enqueue.
+1. Étendre l'autorité persistée `klyx_workflows` au mode personnel, avec ses étapes et transitions dédiées.
+2. Présenter l'objectif et l'état de la mission dans l'interface conversationnelle.
+3. Définir le contrat d'action générique et son lien au moteur `ops_durable_jobs`, sans créer de seconde queue.
+4. Garantir l'ordre transactionnel entre action en attente et enqueue durable (outbox ou mécanisme de reprise).
 5. Ajouter des tests de concurrence, de reprise après crash, de double envoi, de version conflict et d'isolation entre comptes.
 
 ### Phase B — Première expérience utilisateur verticale
@@ -170,7 +180,7 @@ Les dépenses ne sont donc pas interdites. Elles doivent être justifiées, plaf
 ## Critères d'acceptation de la première livraison
 
 - Une mission appartient à un seul compte et ne peut pas être lue ou modifiée par un autre.
-- Une mission survit à la fermeture du navigateur, au redémarrage du worker et au changement de modèle.
+- Un workflow personnel survit à la fermeture de la conversation et peut être repris selon les règles de continuité existantes.
 - Les commandes répétées avec la même clé et le même contenu ne créent pas de doublon.
 - La même clé avec un contenu différent échoue de façon explicite.
 - Un worker expiré ne peut pas finaliser une action après perte de son lease.
