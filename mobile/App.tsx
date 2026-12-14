@@ -16,9 +16,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createCheckout,
   getKycStatus,
+  getPersonalMissionConversation,
   getProviderFinance,
+  listPersonalMissions,
   markNotificationRead,
   sendAssistantMessage,
+  type MobilePersonalMission,
+  type MobilePersonalMissionWorkflow,
 } from "./src/klyx-core";
 import {
   listBookings,
@@ -122,12 +126,95 @@ function LoginScreen() {
   );
 }
 
-function AssistantScreen() {
+function personalMissionStatus(locale: Locale, status: string): string {
+  const labels: Record<Locale, Record<string, string>> = {
+    fr: {
+      active: "En préparation",
+      waiting: "En attente",
+      blocked: "Bloquée",
+      completed: "Terminée",
+      cancelled: "Annulée",
+    },
+    en: {
+      active: "In preparation",
+      waiting: "Waiting",
+      blocked: "Blocked",
+      completed: "Completed",
+      cancelled: "Cancelled",
+    },
+    nl: {
+      active: "In voorbereiding",
+      waiting: "In afwachting",
+      blocked: "Geblokkeerd",
+      completed: "Voltooid",
+      cancelled: "Geannuleerd",
+    },
+    de: {
+      active: "In Vorbereitung",
+      waiting: "Wartet",
+      blocked: "Blockiert",
+      completed: "Abgeschlossen",
+      cancelled: "Abgebrochen",
+    },
+  };
+
+  return labels[locale][status] ?? status;
+}
+
+function AssistantScreen({
+  locale,
+  resumeConversationId,
+  onConversationRestored,
+}: {
+  locale: Locale;
+  resumeConversationId: string | null;
+  onConversationRestored(): void;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [conversationId, setConversationId] = useState<string | undefined>();
+  const [workflow, setWorkflow] = useState<MobilePersonalMissionWorkflow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!resumeConversationId) return;
+
+    let active = true;
+    setBusy(true);
+    setError(null);
+
+    void getPersonalMissionConversation(resumeConversationId)
+      .then((response) => {
+        if (!active) return;
+        setConversationId(response.conversationId);
+        setMessages(
+          response.messages.map((message) => ({
+            id: message.id,
+            role: message.role,
+            text: message.content,
+          }))
+        );
+        setWorkflow(response.workflow);
+        onConversationRestored();
+      })
+      .catch((cause) => {
+        if (active) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Reprise de la mission impossible."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [onConversationRestored, resumeConversationId]);
 
   async function send() {
     const message = text.trim();
@@ -146,6 +233,14 @@ function AssistantScreen() {
     try {
       const response = await sendAssistantMessage({ message, conversationId });
       setConversationId(response.conversationId);
+      setWorkflow(
+        response.payload?.workflow?.mode === "personal"
+          ? (current) => ({
+              ...response.payload!.workflow!,
+              objective: current?.objective ?? message,
+            })
+          : null
+      );
       setMessages((current) => [
         ...current,
         {
@@ -167,6 +262,15 @@ function AssistantScreen() {
       style={styles.screen}
     >
       <ScrollView contentContainerStyle={styles.chatContent}>
+        {workflow ? (
+          <View style={styles.missionStatusCard}>
+            <Text style={styles.missionEyebrow}>MISSION PERSONNELLE</Text>
+            <Text style={styles.cardTitle}>{workflow.objective}</Text>
+            <Text style={styles.muted}>
+              {personalMissionStatus(locale, workflow.status)} · {workflow.currentStep}
+            </Text>
+          </View>
+        ) : null}
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.sectionTitle}>Que veux-tu faire ?</Text>
@@ -207,20 +311,47 @@ function AssistantScreen() {
   );
 }
 
-function ActivityScreen() {
+function ActivityScreen({
+  locale,
+  onResumeMission,
+}: {
+  locale: Locale;
+  onResumeMission(conversationId: string): void;
+}) {
   const { selectedProfile } = useKlyxSession();
   const [bookings, setBookings] = useState<MobileBooking[]>([]);
+  const [personalMissions, setPersonalMissions] = useState<MobilePersonalMission[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!selectedProfile) return;
-    setError(null);
-    try {
-      setBookings(await listBookings(selectedProfile.id));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Réservations indisponibles.");
+
+    const [bookingsResult, missionsResult] = await Promise.allSettled([
+      listBookings(selectedProfile.id),
+      listPersonalMissions(),
+    ]);
+
+    let nextError: string | null = null;
+    if (bookingsResult.status === "fulfilled") {
+      setBookings(bookingsResult.value);
+    } else {
+      nextError =
+        bookingsResult.reason instanceof Error
+          ? bookingsResult.reason.message
+          : "Réservations indisponibles.";
     }
+
+    if (missionsResult.status === "fulfilled") {
+      setPersonalMissions(missionsResult.value.missions);
+    } else {
+      nextError ??=
+        missionsResult.reason instanceof Error
+          ? missionsResult.reason.message
+          : "Missions personnelles indisponibles.";
+    }
+
+    setError(nextError);
   }, [selectedProfile]);
 
   useEffect(() => {
@@ -247,7 +378,25 @@ function ActivityScreen() {
         <ActionButton label="Actualiser" onPress={() => void load()} secondary />
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {bookings.length === 0 ? (
+      {personalMissions.length > 0 ? (
+        <View style={styles.missionSection}>
+          <Text style={styles.sectionTitle}>Missions personnelles</Text>
+          {personalMissions.map((mission) => (
+            <View key={mission.conversationId} style={styles.card}>
+              <Text style={styles.cardTitle}>{mission.objective || mission.title}</Text>
+              <Text style={styles.muted}>
+                {personalMissionStatus(locale, mission.status)} · {mission.currentStep}
+              </Text>
+              <ActionButton
+                label="Reprendre"
+                onPress={() => onResumeMission(mission.conversationId)}
+                secondary
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {bookings.length === 0 && personalMissions.length === 0 ? (
         <Text style={styles.muted}>Aucune activité pour ce profil.</Text>
       ) : null}
       {bookings.map((booking) => {
@@ -472,6 +621,16 @@ function MainApp() {
   const { session, loading, error, selectedProfile } = useKlyxSession();
   const [tab, setTab] = useState<Tab>("assistant");
   const [locale, setLocale] = useState<Locale>("fr");
+  const [conversationToResume, setConversationToResume] = useState<string | null>(null);
+
+  const resumeMission = useCallback((conversationId: string) => {
+    setConversationToResume(conversationId);
+    setTab("assistant");
+  }, []);
+
+  const onConversationRestored = useCallback(() => {
+    setConversationToResume(null);
+  }, []);
 
   const tabLabels = useMemo(
     () => ({
@@ -512,8 +671,16 @@ function MainApp() {
       </View>
 
       <View style={styles.body}>
-        {tab === "assistant" ? <AssistantScreen /> : null}
-        {tab === "activity" ? <ActivityScreen /> : null}
+        {tab === "assistant" ? (
+          <AssistantScreen
+            locale={locale}
+            resumeConversationId={conversationToResume}
+            onConversationRestored={onConversationRestored}
+          />
+        ) : null}
+        {tab === "activity" ? (
+          <ActivityScreen locale={locale} onResumeMission={resumeMission} />
+        ) : null}
         {tab === "notifications" ? <NotificationsScreen /> : null}
         {tab === "account" ? <AccountScreen locale={locale} setLocale={setLocale} /> : null}
       </View>
@@ -562,6 +729,9 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   sectionTitle: { fontSize: 22, fontWeight: "700" },
   card: { backgroundColor: "white", padding: 16, borderRadius: 18, gap: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: "#dedfe2" },
+  missionSection: { gap: 10 },
+  missionStatusCard: { backgroundColor: "white", padding: 15, borderRadius: 16, gap: 6, borderWidth: 1, borderColor: "#b9c9f8" },
+  missionEyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, color: "#2563eb" },
   unreadCard: { borderWidth: 2, borderColor: "#1f2328" },
   cardTitle: { fontSize: 16, fontWeight: "700" },
   muted: { color: "#6f737b" },

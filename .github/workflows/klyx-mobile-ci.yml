@@ -97,3 +97,6 @@ jobs:
           npx vitest run
           tests/integration/mobile-client-boundary-contract.test.ts
           tests/integration/mobile-native-push-contract.test.ts
+
+      - name: Typecheck Next.js API and server boundary
+        run: npx tsc --noEmit --pretty false
