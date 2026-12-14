@@ -152,13 +152,23 @@ export async function createOrResumeWorkflow(params: {
       mode: params.mode,
     });
 
+    if (current && params.mode === "personal") {
+      // Keep the original mission objective immutable across conversational
+      // follow-ups. The conversation history carries later constraints.
+      return current;
+    }
+
     if (!current) {
-      await resumeOrphanedWorkflow({
+      const resumed = await resumeOrphanedWorkflow({
         accountId: params.accountId,
         profileId: params.profileId,
         conversationId: params.conversationId,
         mode: params.mode,
       });
+
+      if (resumed && params.mode === "personal") {
+        return resumed;
+      }
     }
   }
 
