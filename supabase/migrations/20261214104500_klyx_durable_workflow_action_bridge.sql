@@ -37,7 +37,7 @@ declare
   v_action public.klyx_workflow_actions%rowtype;
   v_workflow public.klyx_workflows%rowtype;
   v_confirmation public.klyx_workflow_confirmations%rowtype;
-  v_decision text := lower(pg_catalog.btrim(coalesce(p_decision, '')));
+  v_decision text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_decision, '')));
   v_decision_context jsonb := coalesce(p_decision_context, '{}'::jsonb);
   v_now timestamptz := pg_catalog.now();
 begin
