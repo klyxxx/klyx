@@ -11,6 +11,7 @@ const migration = read(
 );
 const stateMachine = read("lib/brain/orchestrator/state-machine.ts");
 const assistantWorkflow = read("lib/brain/orchestrator/assistant-workflow.ts");
+const workflowRepository = read("lib/brain/orchestrator/repository.ts");
 const conversation = read("lib/assistant-conversation.ts");
 const route = read("app/api/brain/converse/route.ts");
 const ai = read("lib/klyx-ai.ts");
@@ -59,11 +60,19 @@ describe("KLYX personal mission first vertical", () => {
     expect(assistantWorkflow).toContain('(mode === "request" || mode === "personal")');
     expect(route).toContain('route.intent === "personal_task"');
     expect(route).toContain('purpose: "personal_mission"');
+    expect(route).toContain("conversationHistory: conversationState?.history ?? []");
+    expect(route).toContain("missionObjective: message");
+    expect(conversation).toContain("history: ConversationHistoryRow[]");
+    expect(conversation).toContain('.limit(8)');
+    expect(workflowRepository).toContain(
+      "Keep the original mission objective immutable across conversational"
+    );
     expect(route).toContain("payload.workflow = workflow");
   });
 
   it("constrains AI planning and does not claim that external actions happened", () => {
     expect(ai).toContain("Mode mission personnelle");
+    expect(ai).toContain("normalizedConversationHistory");
     expect(ai).toContain("ne prétends jamais avoir recherché, comparé");
     expect(route).toContain('route.intent !== "personal_task"');
   });
