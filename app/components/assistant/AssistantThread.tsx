@@ -53,7 +53,16 @@ type BrainPayloadAction = {
   label?: string;
 };
 
+type BrainWorkflow = {
+  id?: string;
+  mode?: "request" | "earn" | "personal";
+  currentStep?: string;
+  status?: string;
+  version?: number;
+};
+
 type BrainPayload = {
+  workflow?: BrainWorkflow | null;
   serviceSlug?: string | null;
   city?: string | null;
   date?: string | null;
@@ -130,6 +139,27 @@ function presentationReply(
     .trim();
 
   return value || fallbackQuestion;
+}
+
+function personalMissionPresentation(
+  locale: string,
+  workflow: BrainWorkflow | null | undefined
+): { label: string; status: string } | undefined {
+  if (workflow?.mode !== "personal") return undefined;
+
+  const labels = {
+    fr: { label: "Mission enregistrée", active: "En préparation", done: "Terminée" },
+    en: { label: "Mission saved", active: "In preparation", done: "Completed" },
+    nl: { label: "Missie opgeslagen", active: "In voorbereiding", done: "Voltooid" },
+    de: { label: "Aufgabe gespeichert", active: "In Vorbereitung", done: "Abgeschlossen" },
+  } as const;
+  const language = locale in labels ? (locale as keyof typeof labels) : "fr";
+  const selected = labels[language];
+
+  return {
+    label: selected.label,
+    status: workflow.status === "completed" ? selected.done : selected.active,
+  };
 }
 
 function payloadAssistantAction(
@@ -662,12 +692,17 @@ export default function AssistantThread() {
 
         if (visibleReply) {
           const action = payloadAssistantAction(nextPayload);
+          const mission = personalMissionPresentation(
+            locale,
+            nextPayload?.workflow
+          );
           additions.push({
             id: nextTurnId("assistant"),
             role: "assistant",
             content: visibleReply,
             variant: action ? "groundedAction" : "text",
             action,
+            mission,
           });
         }
 
