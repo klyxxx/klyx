@@ -70,7 +70,11 @@ describe(
         expect(
           ai
         ).toContain(
-          "text: fallbackReply(message)"
+          "text: fallbackReply(message, input.purpose)"
+        );
+
+        expect(ai).toContain(
+          "deterministicKlyxReply(message) ??"
         );
       }
     );
