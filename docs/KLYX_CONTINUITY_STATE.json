@@ -10,14 +10,18 @@
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
+    "headSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
     "merged": false
   },
   "product": {
     "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
     "launchMarket": "Belgium",
     "expansionApproach": "Progressive, validated market by market",
-    "requiredPlatforms": ["web", "mobile", "desktop"],
+    "requiredPlatforms": [
+      "web",
+      "mobile",
+      "desktop"
+    ],
     "commercialModel": {
       "freeAccess": "planned",
       "perToolAccessHours": 24,
@@ -73,27 +77,21 @@
     ]
   },
   "ci": {
-    "verifiedHeadSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
-    "workflowRunId": 49329478185,
-    "workflowRunUrl": "https://github.com/klyxxx/klyx/actions/runs/49329478185",
-    "overallState": "failure",
-    "playwrightBrowserVerification": "success",
-    "unitIntegrationTests": "success",
-    "typescript": "success",
-    "productionBuild": "success",
-    "uxVisualCertification": "failure",
-    "otherCertifications": {
+    "verifiedHeadSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
+    "completedCertifications": {
       "security": "success",
-      "goldenPath": "success",
-      "completeEngine": "success",
-      "performance": "success",
       "providerStorageGolden": "success",
+      "tolgeeCatalog": "success",
       "autonomousOffline": "success",
-      "tolgeeCatalog": "success"
+      "deterministicDemandEarnDurableEngine": "success",
+      "goldenPath": "success",
+      "completeDemandEarnEngine": "success",
+      "k6ApacheBenchPerformance": "success"
     },
+    "browserVerification": "cancelled-before-browser-start due to shared GitHub Actions concurrency with PR 1006; rerun required",
+    "uxVisualCertification": "not yet run on current HEAD; previous failure on 2b400a9 was diagnosed as long starter suggestion wrapping; label shortened on 5f93d3e",
     "stripeTestSpecializedRuns": "skipped by workflow conditions",
-    "stripeLivePaymentExecuted": false,
-    "failureDiagnosis": "Read the UX visual certification artifact; exact failing assertions not yet established."
+    "stripeLivePaymentExecuted": false
   },
   "costs": {
     "zeroCostConstructionRequired": false,
@@ -127,8 +125,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Inspect the KLYX UX / Visual Certification artifact from run 49329478185, identify the exact failing assertions and fix only those on feat/unified-mission-platform-foundation.",
-    "doNotStartNewFeatureBefore": "Latest PR head has fully green required CI."
+    "task": "After PR #1006 finishes its shared E2E run, trigger a fresh KLYX E2E run for PR #1003 HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1; verify Playwright browser and UX visual certification on the same SHA.",
+    "doNotStartNewFeatureBefore": "Latest PR #1003 HEAD has green browser and UX visual certification, with all other required checks green."
   },
   "secretsIncluded": false
 }

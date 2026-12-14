@@ -11,13 +11,15 @@ PR : https://github.com/klyxxx/klyx/pull/1003
 4. docs/KLYX_CONTINUITY_STATE.json
 
 Dernier état connu (14/12/2026) :
-- PR #1003 ouverte en brouillon, HEAD 2b400a90202698a8978b9e90594f4f17ce57b2d0.
+- PR #1003 ouverte en brouillon, HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1.
 - Première tranche de mission personnelle persistée dans le workflow Supabase existant.
-- CI : tests, TypeScript, build et Playwright browser verification réussis ; KLYX UX / Visual Certification en échec.
+- CI sur le HEAD actuel : sécurité, stockage, Tolgee, offline, Golden Path, moteur complet et performance réussis.
+- Le run navigateur du HEAD actuel a été annulé avant Playwright par le groupe de concurrence partagé avec la PR #1006 ; il doit être relancé après celle-ci.
+- L'ancien échec UX était causé par le libellé trop long de la suggestion de comparaison ; ce libellé est raccourci dans les quatre langues. La nouvelle certification visuelle reste à exécuter.
 - Migrations de la PR non appliquées en production.
 - Handler personal_provider_search, persistance des résultats, UI mobile et desktop natif restent à construire.
 
-PREMIÈRE ACTION : lire l'artifact du job UX / Visual Certification du run https://github.com/klyxxx/klyx/actions/runs/49329478185, identifier l'échec réel, corriger seulement celui-ci, puis remettre la CI entièrement au vert.
+PREMIÈRE ACTION : attendre la fin du run E2E de la PR #1006, puis déclencher E2E sur le HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1 de la PR #1003. Vérifier Playwright puis UX / Visual Certification. Si un échec persiste, lire l'artifact du nouveau run et corriger seulement la cause démontrée.
 
 RÈGLES :
 - Étendre l'existant ; aucun doublon de queue, ledger, identité, mémoire ou backend.

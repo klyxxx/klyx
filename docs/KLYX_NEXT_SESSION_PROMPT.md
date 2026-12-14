@@ -17,18 +17,16 @@ Vérifie ensuite sur GitHub l'état actuel de la PR #1003, son HEAD exact et ses
 - Dépôt : `klyxxx/klyx`
 - Branche active : `feat/unified-mission-platform-foundation`
 - PR : https://github.com/klyxxx/klyx/pull/1003
-- HEAD alors vérifié : `2b400a90202698a8978b9e90594f4f17ce57b2d0`
+- HEAD alors vérifié : `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1`
 - La PR ajoute la première tranche persistée des missions personnelles sur le workflow Supabase existant.
-- Le workflow Playwright navigateur principal réussit, mais la certification visuelle UX échoue dans le run https://github.com/klyxxx/klyx/actions/runs/49329478185.
+- Les contrôles sécurité, stockage, Tolgee, offline, Golden Path, moteur complet et performance sont réussis sur le HEAD actuel.
+- L'ancien échec UX sur le HEAD 2b400a9 était causé par le libellé trop long de la suggestion de comparaison, qui se repliait sur deux lignes. Le libellé visible a été raccourci dans les quatre langues.
+- Le run E2E du HEAD actuel a été annulé avant Playwright à cause de la concurrence GitHub Actions partagée avec la PR #1006. Il faut relancer Playwright puis la certification UX visuelle après la fin du run E2E de la PR #1006.
 - Les migrations de la PR ne sont pas appliquées en production.
 
 ## Première tâche — obligatoire
 
-1. Récupère le rapport/artifact du job « KLYX UX / Visual Certification » dans le run indiqué.
-2. Identifie les assertions exactes en échec. Ne déduis pas la cause à partir du seul statut rouge.
-3. Corrige seulement ce problème sur la branche de la PR.
-4. Lance les tests adaptés et vérifie que tous les contrôles requis passent sur le dernier HEAD.
-5. Mets à jour `docs/KLYX_MASTER_STATE.md` et `docs/KLYX_CONTINUITY_STATE.json` avec le nouveau SHA, le résultat et la prochaine tâche.
+1. Attends que le run E2E de la PR #1006 libère le groupe de concurrence partagé. Puis déclenche un nouveau run E2E sur le HEAD `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1` de la PR #1003. Vérifie Playwright navigateur et la certification UX visuelle sur ce même SHA. Si l'UX visuelle échoue encore, lis l'artifact de ce run et corrige uniquement la cause démontrée. Vérifie ensuite tous les contrôles requis et mets à jour le dossier de continuité avec les preuves.
 
 Ne commence pas un autre chantier avant que cette correction soit comprise et validée.
 

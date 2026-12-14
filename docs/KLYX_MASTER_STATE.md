@@ -1,6 +1,6 @@
 # KLYX — MASTER STATE
 Version du dossier de continuité : 2.0
-Dernière vérification distante : 14 décembre 2026
+Dernière vérification distante : 14 décembre 2026 — mise à jour après le correctif visuel
 Dépôt : https://github.com/klyxxx/klyx
 Branche de travail active : `feat/unified-mission-platform-foundation`
 PR active : https://github.com/klyxxx/klyx/pull/1003
@@ -52,7 +52,7 @@ PR : https://github.com/klyxxx/klyx/pull/1003
 Titre : **Start KLYX personal mission experience**  
 État lors de la dernière vérification : ouverte, en brouillon, non fusionnée.  
 Branche : `feat/unified-mission-platform-foundation`  
-HEAD vérifié : `2b400a90202698a8978b9e90594f4f17ce57b2d0`
+HEAD vérifié : `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1`
 
 La PR contient 21 fichiers modifiés et une première tranche applicative de la nouvelle expérience :
 - ajoute l'intention `personal_task` au routeur d'intentions ;
@@ -79,40 +79,37 @@ La deuxième migration ferme le chemin de fausse complétion : une mission perso
 
 La PR n'est donc pas le produit KLYX complet. C'est la première tranche persistée de la transformation.
 
-## 5. État de validation CI sur le HEAD vérifié
+## 5. Dernière validation CI — HEAD `5f93d3e`
 
-Run KLYX E2E observé sur le HEAD `2b400a9` :
-https://github.com/klyxxx/klyx/actions/runs/49329478185
+La certification visuelle avait échoué sur l'ancien HEAD `2b400a9` : la suggestion « Comparer avant un achat » passait sur deux lignes et décalait la zone de conversation. Il s'agissait d'un changement d'interface intentionnel dont le libellé était trop long.
 
-Résultats observés :
-- tests unitaires et intégration : réussite dans le job de vérification navigateur ;
-- TypeScript : réussite ;
-- build de production : réussite ;
-- Playwright browser verification : réussite ;
-- KLYX Security Certification : réussite ;
-- KLYX Golden Path : réussite ;
-- KLYX Complete Engine Certification : réussite ;
-- KLYX Performance Certification : réussite ;
-- KLYX Provider Storage Golden : réussite ;
-- KLYX Autonomous Offline Certification : réussite ;
-- KLYX Tolgee Catalog Certification : réussite ;
-- **KLYX UX / Visual Certification : échec** (étape « Run UX visual certification »).
+Correction appliquée sur le HEAD actuel :
+- la suggestion reste « Comparer avant un achat » comme intention ;
+- les libellés visibles sont raccourcis dans les quatre langues : `Compare offers`, `Offertes vergelijken`, `Angebote vergleichen`, `Comparer des offres`.
 
-Le workflow global KLYX E2E est donc en échec à cause de la certification visuelle UX, même si le job Playwright principal réussit. La cause exacte doit être lue dans le rapport/artifact de cette exécution ; ne pas la deviner.
+Contrôles observés sur le HEAD `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1` :
+- Security Certification : réussite ;
+- Provider Storage Golden : réussite ;
+- Tolgee Catalog Certification : réussite ;
+- Autonomous Offline Certification : réussite ;
+- Deterministic DEMANDER + GAGNER durable engine : réussite ;
+- Golden Path isolated verification : réussite ;
+- Complete DEMANDER + GAGNER engine : réussite ;
+- k6 + ApacheBench Performance Certification : réussite.
 
-Les deux certifications spécialisées Stripe TEST observées ont été ignorées par leurs conditions de déclenchement. Aucun paiement Stripe LIVE n'a été exécuté.
+Le run E2E `49339887522` a été annulé avant le démarrage des tests navigateur, car les exécutions de PR partagent un groupe de concurrence et la PR #1006 utilisait déjà ce groupe. Ce n'est pas un échec du code, mais le dernier HEAD n'a pas encore reçu son nouveau résultat navigateur. La certification UX / Visual dépend de ce job ; elle n'a donc pas encore été rejouée sur ce HEAD.
+
+Les certifications Stripe TEST spécialisées restent ignorées par leurs conditions de déclenchement. Aucun paiement Stripe LIVE n'a été exécuté.
 
 ## 6. Prochaine action exacte
 
-**Ne pas commencer une nouvelle grande fonctionnalité avant d'avoir traité l'état CI actuel.**
+1. Laisser terminer le run navigateur de la PR documentaire #1006, qui occupe actuellement le groupe E2E partagé.
+2. Déclencher ensuite un nouveau run E2E sur le HEAD actuel de `feat/unified-mission-platform-foundation`.
+3. Vérifier Playwright browser verification et KLYX UX / Visual Certification sur le même SHA.
+4. Si la certification visuelle échoue encore, lire l'artifact de ce nouveau run. Ne modifier le snapshot que si la nouvelle capture démontre un changement visuel intentionnel et approuvé ; ne pas réduire les seuils de comparaison pour masquer le défaut.
+5. Attendre que tous les contrôles requis soient verts sur le HEAD final avant de marquer la PR prête.
 
-1. Vérifier que la PR est toujours ouverte et que son HEAD n'a pas changé.
-2. Ouvrir le rapport/artifact du job « KLYX UX / Visual Certification » du run ci-dessus et identifier les assertions visuelles exactes en échec.
-3. Corriger uniquement la cause démontrée, sur la branche existante `feat/unified-mission-platform-foundation`.
-4. Relancer les vérifications pertinentes et attendre un état CI entièrement vert sur le dernier HEAD.
-5. Mettre à jour ce dossier de continuité avec le nouveau HEAD, les preuves et la prochaine tâche.
-
-Après cette correction, la prochaine évolution fonctionnelle prioritaire est de relier une première action non sensible à un handler explicitement typé sur `ops_durable_jobs`, avec idempotence, contrôle de permissions, budget, stockage du résultat et preuve vérifiable. Ne jamais marquer la mission terminée avant vérification effective.
+Après cette validation, reprendre la prochaine évolution fonctionnelle : relier une première action non sensible à un handler explicitement typé sur `ops_durable_jobs`, avec idempotence, permissions, budget, stockage du résultat et preuve vérifiable. Ne jamais marquer la mission terminée avant vérification effective.
 
 ## 7. Modèle produit et commercial
 
