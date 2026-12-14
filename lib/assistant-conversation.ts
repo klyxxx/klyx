@@ -16,6 +16,7 @@ const KNOWN_INTENTS = new Set<AssistantIntent>([
   "service_need",
   "income_search",
   "mission_management",
+  "personal_task",
   "information",
   "clarification",
 ]);
