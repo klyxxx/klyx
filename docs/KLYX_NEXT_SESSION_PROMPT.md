@@ -1,32 +1,31 @@
-# KLYX — NEW CHAT STARTER
+# KLYX — NEW SESSION STARTER
 
-I am continuing my existing KLYX project.
+Continue the existing KLYX repository. Do not restart or redesign completed foundations without evidence.
 
-Repository:
-C:\Users\fenjo\Documents\klyx
+Repository: https://github.com/klyxxx/klyx
 
-Before proposing any change, read:
+Before proposing a code change, read in order:
 
-docs/KLYX_MASTER_STATE.md
-
-Then continue from the exact current step described there.
+1. docs/product/MASTER_BLUEPRINT.md
+2. docs/product/DECISION_REGISTER.md
+3. docs/product/IMPLEMENTATION_STATE.md
+4. docs/product/REQUIREMENTS_TRACEABILITY.md
+5. The relevant existing architecture/security/domain document and actual source files.
 
 Rules:
+- Code and migrations determine what exists; implementation state is a dated snapshot and must be refreshed from GitHub before action.
+- Do not infer completion from a mockup, a generated answer or a queued/skipped/cancelled test.
+- Extend Next.js and Expo; do not rebuild them.
+- Use full files or complete patches, exact paths, and explicit verification.
+- Reuse canonical mission, identity, financial, booking, durable-job and Operations authorities.
+- Keep secrets out of code, logs, prompts and documentation.
+- The LLM proposes; deterministic server boundaries authorize and execute.
+- Sensitive, transactional, financial, legal or irreversible actions require explicit approval.
+- automaticExecutionAllowed = false for non-preauthorized transactional effects.
+- A mission is completed only when the required outcome is verified.
+- A one-time tool purchase lasts 24 hours after confirmed server-side payment, has no automatic renewal and has explicit quotas; pricing is not yet approved.
+- Development spending is allowed when justified and budgeted; do not create subscriptions or increase provider limits silently.
+- Final visual polish is scheduled after functional journeys and data contracts are stable.
+- Never merge, deploy, apply production migrations or enable Stripe LIVE automatically.
 
-- Do not restart the project.
-- Do not redesign already completed architecture without evidence.
-- Full files or autonomous PowerShell patchers only.
-- Exact paths required.
-- After changes run:
-  npm.cmd test
-  npx.cmd tsc --noEmit --pretty false
-  npm.cmd run build
-- If I post an error, fix only that step.
-- If I say "send codes", the previous step succeeded: continue.
-- Keep paid OpenAI calls disabled.
-- Keep development possible at 0 €.
-- Never expose .env.local or secrets.
-- automaticExecutionAllowed must remain false.
-- Explicit confirmation remains mandatory for publication, provider selection, booking and payment.
-
-Start by telling me the exact current KLYX step from the MASTER STATE, then continue.
+For each evolution: name the requirement IDs, inspect current code, implement one coherent slice, run tests/TypeScript/build and relevant E2E/security/UX gates, then update implementation state and decision register.

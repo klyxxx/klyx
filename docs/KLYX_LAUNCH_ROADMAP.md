@@ -1,128 +1,16 @@
-# KLYX Launch Roadmap
+# KLYX — ROADMAP (POINT D'ENTRÉE)
 
-## Phase A — Current
+La roadmap stratégique actuelle est centralisée dans :
 
-Finish Brain foundations without paid APIs.
+- docs/product/MASTER_BLUEPRINT.md, section 17.
+- docs/product/DECISION_REGISTER.md.
+- docs/product/IMPLEMENTATION_STATE.md.
 
-Current:
-13.61
+La roadmap historique d'août 2026 ne représente plus la séquence de construction actuelle : elle décrivait l'étape Brain 13.61 et une approche centrée marketplace avec contrainte de développement à 0 €.
 
-Next:
-13.62 local Brain statistics.
+Références spécifiques qui restent utiles comme documents de domaine :
+- docs/KLYX_LOCAL_VALUE_PILOT.md — plan pilote restreint, pas preuve de lancement réalisé.
+- docs/KLYX_MARKET_READINESS.md — conditions d'ouverture géographique.
+- docs/KLYX_LIVE_READINESS_GATE.md — porte financière distincte.
 
-Goal:
-finish invisible infrastructure soon and refocus on the real user journey.
-
----
-
-## Phase B — Complete real client journey
-
-Need
-→ understanding
-→ missing information
-→ matching
-→ recommendation
-→ confirmation
-→ booking
-→ payment
-→ execution
-→ review
-
-Every stage must work on mobile.
-
----
-
-## Phase C — Real provider journey
-
-Provider must be able to:
-
-- register
-- build profile
-- select profession/services
-- define pricing
-- define service area
-- define availability
-- receive mission
-- accept/refuse
-- communicate
-- complete service
-- receive payment
-- build verified reputation
-
----
-
-## Phase D — Trust
-
-Implement/polish:
-
-- identity verification architecture
-- verified reviews
-- reporting
-- blocking
-- dispute handling
-- refund UX
-- trust score
-- provider quality controls
-
----
-
-## Phase E — Brussels Beta
-
-Start locally.
-
-Initial categories:
-
-- cleaning
-- babysitting
-- handyman
-- moving
-
-Do not launch worldwide first.
-
-Target initial supply:
-
-10 real providers
-
-Then:
-20
-
-Then:
-50
-
----
-
-## Phase F — Differentiation
-
-KLYX should become more than a marketplace.
-
-Priority differentiators:
-
-1. Assistant that organizes the service
-2. Personal memory
-3. Photo understanding
-4. Automatic estimates
-5. One-click confirmation flow
-6. Trust score
-7. Multi-service orchestration
-
----
-
-## Financial rule
-
-Until founder income exists:
-
-Target development infrastructure:
-0 €
-
-Keep disabled unless genuinely necessary:
-
-- paid OpenAI API
-- paid advertising
-- Supabase Pro
-- Vercel Pro
-- SMS
-- app-store fees
-- paid KYC volume
-
-Build first.
-Pay when commercial value justifies it.
+Ne pas utiliser les anciens jalons estimatifs comme engagement de calendrier. Les phases ne progressent qu'après critères de sortie et preuves.
