@@ -39,12 +39,17 @@ describe("KLYX durable workflow action worker", () => {
     expect(migration).toContain("to service_role");
   });
 
-  it("keeps action state and DLQ transition consistent", () => {
+  it("keeps action state and DLQ transition consistent, including lease reaping", () => {
     expect(migration).toContain(
       "create or replace function public.klyx_fail_workflow_action_job"
     );
     expect(migration).toContain("public.klyx_fail_durable_job(");
-    expect(migration).toContain("v_failure.job_status = 'dead_lettered'");
+    expect(migration).toContain(
+      "create or replace function public.klyx_sync_workflow_action_dead_letter"
+    );
+    expect(migration).toContain("after update of status on public.ops_durable_jobs");
+    expect(migration).toContain("new.status <> 'dead_lettered'");
+    expect(migration).toContain("where action.durable_job_id = new.id");
     expect(migration).toContain("status = 'failed'");
     expect(migration).toContain("workflow_action.failed");
   });
