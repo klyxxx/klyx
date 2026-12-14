@@ -105,7 +105,7 @@ HEAD : `892ec33f5f079ec642639fd74c675ecd5b45b0a1` — OPEN, non-draft, non fusio
 
 ### PR #1009 — ADR d'extension du ledger commercial
 URL : https://github.com/klyxxx/klyx/pull/1009  
-HEAD : `e8a07a26e4eb6037b5a25067614e6a9d830b6eba` — OPEN, non-draft, non fusionnée ; empilée sur #1008. Ajoute l'ADR `docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md`. GitHub indiquait `mergeable=false` immédiatement après la création ; recontrôler avant revue/merge.
+HEAD : à recontrôler sur GitHub après les commits de continuité — OPEN, non-draft, non fusionnée ; empilée sur #1008. Ajoute l'ADR `docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md`. Après les mises à jour de continuité, GitHub indiquait `mergeable=true` ; recontrôler HEAD et workflows avant revue/merge.
 
 Aucun workflow n'était retourné pour les HEAD exacts de #1007, #1008 ou #1009 lors du contrôle courant. Aucun statut CI positif ne doit leur être attribué.
 
