@@ -260,16 +260,18 @@ begin
     raise exception 'KLYX_WORKFLOW_ACTION_TYPE_NOT_DISPATCHABLE';
   end if;
 
-  if v_workflow.status not in ('active', 'waiting') then
-    raise exception 'KLYX_WORKFLOW_ACTION_WORKFLOW_NOT_DISPATCHABLE';
-  end if;
-
   if v_action.status in ('executing', 'executed')
      and v_action.durable_job_id is not null then
     select job.*
       into v_existing_job
       from public.ops_durable_jobs as job
-     where job.id = v_action.durable_job_id;
+     where job.id = v_action.durable_job_id
+       and job.job_type = 'orchestration.action'
+       and job.account_id = p_account_id
+       and job.payload @> pg_catalog.jsonb_build_object(
+         'workflow_id', v_workflow.id,
+         'action_id', v_action.id
+       );
 
     if not found then
       raise exception 'KLYX_WORKFLOW_ACTION_DURABLE_JOB_LINK_INVALID';
@@ -279,6 +281,10 @@ begin
     select v_action.id, v_action.status, v_existing_job.id,
            v_existing_job.status, false;
     return;
+  end if;
+
+  if v_workflow.status not in ('active', 'waiting') then
+    raise exception 'KLYX_WORKFLOW_ACTION_WORKFLOW_NOT_DISPATCHABLE';
   end if;
 
   if v_action.status not in ('proposed', 'authorized', 'executing') then
