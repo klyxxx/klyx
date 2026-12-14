@@ -35,12 +35,12 @@ describe("KLYX personal mission proof-before-closure contract", () => {
     expect(migration).toContain("j.domain_resource_id = p_workflow_id::text");
     expect(migration).toContain("j.result_ref = v_result_ref");
     expect(migration).toContain(
-      "p_evidence->>'evidenceType' <> 'klyx_provider_search_result'"
+      "p_evidence->>'evidenceType' is distinct from 'klyx_provider_search_result'"
     );
     expect(migration).toContain(
-      "p_evidence->>'source' <> 'klyx_internal_provider_search'"
+      "p_evidence->>'source' is distinct from 'klyx_internal_provider_search'"
     );
-    expect(migration).toContain("p_evidence->>'verifier' <> 'klyx_server'");
+    expect(migration).toContain("p_evidence->>'verifier' is distinct from 'klyx_server'");
     expect(migration).toContain("v_result_count < 1 or v_result_count > 48");
   });
 
@@ -63,7 +63,7 @@ describe("KLYX personal mission proof-before-closure contract", () => {
     expect(repository).toContain("assertPersonalMissionVerificationEvidence");
     expect(repository).toContain('params.workflow.currentStep !== "verification"');
     expect(evidence).toContain('verifier: "klyx_server"');
-    expect(evidence).toContain('source: "klyx_internal_provider_search"');
+    expect(evidence).toContain('"klyx_internal_provider_search" as const');
     expect(evidence).toContain("resultFingerprint: string");
   });
 });
