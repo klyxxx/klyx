@@ -226,9 +226,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "I need to organize a move",
       },
       {
-        id: "photo",
-        label: "Analyze a photo",
-        value: "I need help analyzing a photo",
+        id: "compare",
+        label: "Compare before buying",
+        value: "Compare the prices of the best laptops under 800 euros",
       },
     ];
   }
@@ -246,9 +246,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "Ik wil een verhuizing organiseren",
       },
       {
-        id: "photo",
-        label: "Een foto analyseren",
-        value: "Ik wil een foto analyseren",
+        id: "compare",
+        label: "Vergelijken voor een aankoop",
+        value: "Vergelijk de prijzen van de beste laptops onder 800 euro",
       },
     ];
   }
@@ -266,9 +266,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "Ich möchte einen Umzug organisieren",
       },
       {
-        id: "photo",
-        label: "Ein Foto analysieren",
-        value: "Ich möchte ein Foto analysieren",
+        id: "compare",
+        label: "Vor dem Kauf vergleichen",
+        value: "Vergleiche die Preise der besten Laptops unter 800 Euro",
       },
     ];
   }
@@ -285,9 +285,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
       value: "Je dois organiser un déménagement",
     },
     {
-      id: "photo",
-      label: "Analyser une photo",
-      value: "J’ai besoin d’aide pour analyser une photo",
+      id: "compare",
+      label: "Comparer avant un achat",
+      value: "Compare les prix des meilleurs ordinateurs portables à moins de 800 €",
     },
   ];
 }
