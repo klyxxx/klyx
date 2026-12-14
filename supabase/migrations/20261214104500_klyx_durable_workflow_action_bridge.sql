@@ -78,6 +78,10 @@ begin
     raise exception 'KLYX_WORKFLOW_ACTION_CONFIRMATION_FORBIDDEN';
   end if;
 
+  if v_workflow.status in ('completed', 'cancelled') then
+    raise exception 'KLYX_WORKFLOW_ACTION_CONFIRMATION_WORKFLOW_TERMINAL';
+  end if;
+
   if not exists (
     select 1
       from public.accounts as account
@@ -296,6 +300,10 @@ begin
      returning action.* into v_action;
   end if;
 
+  if v_action.authorized_at is null then
+    raise exception 'KLYX_WORKFLOW_ACTION_AUTHORIZATION_REQUIRED';
+  end if;
+
   select *
     into v_job
     from public.klyx_enqueue_durable_job(
@@ -367,6 +375,6 @@ comment on function public.klyx_dispatch_workflow_action(uuid, uuid) is
 comment on function public.klyx_record_workflow_action_confirmation(
   uuid, uuid, uuid, uuid, text, jsonb
 ) is
-  'Records one immutable user decision after the trusted API verifies identity. Approval alone does not authorize actions with unresolved principal requirements.';
+  'Records one immutable user decision after the trusted API verifies the authenticated user, account and exact workflow profile. Approval alone does not authorize actions with unresolved principal requirements.';
 
 commit;
