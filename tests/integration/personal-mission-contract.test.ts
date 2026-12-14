@@ -32,7 +32,7 @@ describe("KLYX personal mission first vertical", () => {
     expect(migration).toContain(
       "create or replace function public.klyx_resume_orphaned_workflow"
     );
-    expect(migration).toContain("p_mode in ('request', 'earn', 'personal')");
+    expect(migration).toContain("p_mode not in ('request', 'earn', 'personal')");
     expect(migration).toContain("v_workflow.mode in ('request', 'personal')");
     expect(migration).not.toContain("create table public.klyx_personal_missions");
   });
