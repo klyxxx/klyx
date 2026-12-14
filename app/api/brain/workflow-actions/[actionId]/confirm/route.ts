@@ -39,7 +39,8 @@ function confirmationErrorStatus(message: string): number {
     message.includes("CONFLICT") ||
     message.includes("STATE_INVALID") ||
     message.includes("NOT_REQUIRED") ||
-    message.includes("DECISION_INVALID")
+    message.includes("DECISION_INVALID") ||
+    message.includes("WORKFLOW_TERMINAL")
   ) {
     return 409;
   }
