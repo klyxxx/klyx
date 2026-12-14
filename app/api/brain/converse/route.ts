@@ -466,6 +466,14 @@ export async function POST(request: Request) {
       });
       reply = management.reply;
       payload.assistantAction = management.action;
+    } else if (route.intent === "personal_task") {
+      const missionReply = await generateKlyxAiReply({
+        message,
+        firstName: canonicalProfile.firstName || undefined,
+        purpose: "personal_mission",
+      });
+      reply = missionReply.text;
+      aiMode = missionReply.mode;
     } else if (route.intent === "information") {
       const information = await generateKlyxAiReply({
         message,
