@@ -227,7 +227,7 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
       },
       {
         id: "compare",
-        label: "Compare before buying",
+        label: "Compare offers",
         value: "Compare the prices of the best laptops under 800 euros",
       },
     ];
@@ -247,7 +247,7 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
       },
       {
         id: "compare",
-        label: "Vergelijken voor een aankoop",
+        label: "Offertes vergelijken",
         value: "Vergelijk de prijzen van de beste laptops onder 800 euro",
       },
     ];
@@ -267,7 +267,7 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
       },
       {
         id: "compare",
-        label: "Vor dem Kauf vergleichen",
+        label: "Angebote vergleichen",
         value: "Vergleiche die Preise der besten Laptops unter 800 Euro",
       },
     ];
@@ -286,7 +286,7 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
     },
     {
       id: "compare",
-      label: "Comparer avant un achat",
+      label: "Comparer des offres",
       value: "Compare les prix des meilleurs ordinateurs portables à moins de 800 €",
     },
   ];
