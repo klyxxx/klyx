@@ -121,4 +121,46 @@ describe("durable workflow action worker contract", () => {
     expect(compact[0]).not.toHaveProperty("lastName");
     expect(compact[0]).not.toHaveProperty("avatarUrl");
   });
+
+  it("bounds returned candidates and caps display strings", () => {
+    const providers = Array.from({ length: 20 }, (_, index) => ({
+      profileId: `profile-${index}`,
+      userServiceId: `service-${index}`,
+      serviceSlug: "cleaning",
+      serviceLabel: "M".repeat(300),
+      firstName: "User",
+      lastName: "Name",
+      businessName: "B".repeat(500),
+      avatarUrl: null,
+      headline: "H".repeat(500),
+      title: "T".repeat(500),
+      pricingType: "hourly" as const,
+      price: 20,
+      city: "C".repeat(500),
+      serviceArea: [],
+      travelRadiusKm: 10,
+      klyxScore: 90,
+      completedJobs: 10,
+      cancellationRate: 0,
+      rating: 4.5,
+      reviewCount: 10,
+      yearsExperience: 3,
+      isVerified: true,
+      qualificationLevel: "self_declared" as const,
+      qualificationApproved: true,
+      qualificationLabel: "Verified",
+      officialRegistrationLabel: null,
+      availabilitySummary: "A".repeat(500),
+      isExactMatch: true,
+    }));
+
+    const compact = compactWorkflowActionProviders(providers, 48);
+
+    expect(compact).toHaveLength(12);
+    expect(compact[0].serviceLabel).toHaveLength(80);
+    expect(compact[0].businessName).toHaveLength(100);
+    expect(compact[0].title).toHaveLength(100);
+    expect(compact[0].city).toHaveLength(80);
+    expect(compact[0].availabilitySummary).toHaveLength(120);
+  });
 });
