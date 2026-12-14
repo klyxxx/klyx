@@ -10,9 +10,12 @@ import {
 
 export type PublicAssistantWorkflow = WorkflowSnapshot;
 
-function modeForIntent(intent: AssistantIntent): "request" | "earn" | null {
+function modeForIntent(
+  intent: AssistantIntent
+): "request" | "earn" | "personal" | null {
   if (intent === "service_need") return "request";
   if (intent === "income_search") return "earn";
+  if (intent === "personal_task") return "personal";
   return null;
 }
 
@@ -44,7 +47,7 @@ export async function resolveAssistantWorkflow(params: {
   });
 
   if (
-    mode === "request" &&
+    (mode === "request" || mode === "personal") &&
     workflow.currentStep === "intention"
   ) {
     workflow = await transitionWorkflow({
