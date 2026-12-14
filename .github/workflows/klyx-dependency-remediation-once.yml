@@ -1,0 +1,69 @@
+name: KLYX dependency remediation generator (temporary)
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+    paths:
+      - ".github/workflows/klyx-dependency-remediation-once.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feat/unified-mission-platform-foundation' &&
+      github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the exact PR head
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: true
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Pin the known npm lockfile resolver
+        run: npm install --global npm@11.19.1
+
+      - name: Move Next and Vitest to patched releases
+        run: |
+          npm pkg set "dependencies.next=16.5.1"
+          npm pkg set "devDependencies.eslint-config-next=16.5.1"
+          npm pkg set "devDependencies.vitest=^4.1.12"
+
+      - name: Regenerate the lockfile without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Apply compatible transitive security fixes only
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+
+      - name: Verify dependency audit gates
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=moderate
+
+      - name: Commit only the dependency manifest and lockfile
+        env:
+          GITHUB_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git diff --check
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes were generated."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fix(deps): remediate current npm audit findings"
+          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
