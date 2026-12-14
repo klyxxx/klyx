@@ -209,25 +209,34 @@ export function buildWorkflowActionSearchUrl(
   return url;
 }
 
+function compactText(value: string, maximum: number): string {
+  return value.trim().slice(0, maximum);
+}
+
 export function compactWorkflowActionProviders(
-  providers: readonly ProviderSearchItem[]
+  providers: readonly ProviderSearchItem[],
+  limit = 12
 ): WorkflowActionProviderResult[] {
-  return providers.slice(0, 48).map((provider) => ({
+  const safeLimit = Number.isSafeInteger(limit)
+    ? Math.max(1, Math.min(limit, 12))
+    : 12;
+
+  return providers.slice(0, safeLimit).map((provider) => ({
     profileId: provider.profileId,
     userServiceId: provider.userServiceId,
-    serviceSlug: provider.serviceSlug,
-    serviceLabel: provider.serviceLabel,
-    businessName: provider.businessName,
-    title: provider.title,
+    serviceSlug: compactText(provider.serviceSlug, 40),
+    serviceLabel: compactText(provider.serviceLabel, 80),
+    businessName: compactText(provider.businessName, 100),
+    title: compactText(provider.title, 100),
     pricingType: provider.pricingType,
     price: provider.price,
-    city: provider.city,
+    city: compactText(provider.city, 80),
     klyxScore: provider.klyxScore,
     rating: provider.rating,
     reviewCount: provider.reviewCount,
     yearsExperience: provider.yearsExperience,
     isVerified: provider.isVerified,
-    availabilitySummary: provider.availabilitySummary,
+    availabilitySummary: compactText(provider.availabilitySummary, 120),
     isExactMatch: provider.isExactMatch,
   }));
 }
