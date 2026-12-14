@@ -574,6 +574,7 @@ as $
 declare
   v_job public.ops_durable_jobs%rowtype;
   v_action public.klyx_workflow_actions%rowtype;
+  v_workflow public.klyx_workflows%rowtype;
   v_failure record;
   v_action_status text;
   v_error_code text := pg_catalog.upper(pg_catalog.btrim(coalesce(p_error_code, '')));
@@ -610,6 +611,17 @@ begin
     raise exception 'KLYX_WORKFLOW_ACTION_CANONICAL_LINK_INVALID';
   end if;
 
+  select workflow.*
+    into v_workflow
+    from public.klyx_workflows as workflow
+   where workflow.id = v_action.workflow_id
+     and workflow.account_id = p_account_id
+   for update;
+
+  if not found then
+    raise exception 'KLYX_WORKFLOW_ACTION_WORKFLOW_NOT_FOUND';
+  end if;
+
   select *
     into v_failure
     from public.klyx_fail_durable_job(
@@ -644,8 +656,8 @@ begin
       p_account_id,
       'workflow_action.failed',
       'system',
-      null,
-      1,
+      v_workflow.current_step,
+      v_workflow.version,
       pg_catalog.jsonb_build_object(
         'action_id', v_action.id,
         'durable_job_id', v_job.id,
