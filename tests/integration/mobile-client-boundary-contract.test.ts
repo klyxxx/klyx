@@ -80,6 +80,26 @@ describe("KLYX mobile client boundary", () => {
     expect(route).toContain('.eq("user_id", profileId)');
   });
 
+  it("reads and resumes personal missions through an authenticated profile-scoped API", () => {
+    const core = read("mobile/src/klyx-core.ts");
+    const app = read("mobile/App.tsx");
+    const route = read("app/api/mobile/personal-missions/route.ts");
+
+    expect(core).toContain('"/api/mobile/personal-missions"');
+    expect(core).toContain("getPersonalMissionConversation");
+    expect(app).toContain("Missions personnelles");
+    expect(app).toContain("onResumeMission(mission.conversationId)");
+
+    expect(route).toContain("getAuthenticatedProfile(request)");
+    expect(route).toContain('.eq("account_id", params.accountId)');
+    expect(route).toContain('.in("profile_id", params.profileIds)');
+    expect(route).toContain('.in("user_id", params.profileIds)');
+    expect(route).toContain('.eq("conversation_id", params.conversationId)');
+    expect(route).toContain('limit(100)');
+    expect(route).toContain("Cache-Control");
+    expect(route).not.toContain('.select("*")');
+  });
+
   it("uses native APNs/FCM tokens without the Expo Push Service", () => {
     const push = read("mobile/src/push.ts");
     const server = read("lib/mobile-push-server.ts");

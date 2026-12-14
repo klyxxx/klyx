@@ -17,11 +17,14 @@ Le mobile utilise :
 
 - Supabase pour l'authentification, la session persistée et les lectures autorisées par RLS ;
 - `/api/assistant/unified` pour l'assistant IA ;
+- `GET /api/mobile/personal-missions` pour lister les missions personnelles du compte authentifié et relire une conversation autorisée ;
 - `/api/stripe/create-checkout-session` pour demander au serveur un Checkout Stripe ;
 - `/api/provider/sumsub/token` + le MobileSDK Sumsub natif pour KYC ;
 - `/api/provider/sumsub/status` pour l'état KYC ;
 - `/api/provider/finance` pour la projection finance/ledger prestataire ;
 - les APIs booking KLYX et la table `bookings` en lecture RLS ;
+
+Les missions personnelles affichées dans l'onglet Activité sont les mêmes workflows Supabase que sur le web. La reprise recharge l'historique côté serveur à partir de l'identifiant de conversation ; aucun historique sensible supplémentaire n'est stocké dans le téléphone.
 - `user_notifications` en lecture/Realtime RLS et `/api/mobile/notifications/read` pour les mutations ;
 - APNs/FCM natifs pour les notifications système quand l'application est fermée ;
 - les catalogues Tolgee versionnés dans `messages/tolgee` ;

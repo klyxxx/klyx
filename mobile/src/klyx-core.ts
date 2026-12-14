@@ -100,6 +100,56 @@ export function getMobileBootstrap(): Promise<MobileBootstrap> {
   return coreRequest<MobileBootstrap>("/api/mobile/bootstrap");
 }
 
+export type MobilePersonalMissionWorkflow = {
+  mode: "personal";
+  status: string;
+  currentStep: string;
+  version: number;
+  objective: string;
+  updatedAt?: string;
+};
+
+export type MobilePersonalMission = {
+  conversationId: string;
+  title: string;
+  objective: string;
+  status: string;
+  currentStep: string;
+  version: number;
+  updatedAt?: string;
+};
+
+export type MobileAssistantWorkflow = {
+  mode: "personal";
+  status: string;
+  currentStep: string;
+  version: number;
+};
+
+export type MobilePersonalMissionConversation = {
+  conversationId: string;
+  title: string;
+  messages: Array<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    createdAt: string;
+  }>;
+  workflow: MobilePersonalMissionWorkflow;
+};
+
+export function listPersonalMissions() {
+  return coreRequest<{ missions: MobilePersonalMission[] }>(
+    "/api/mobile/personal-missions"
+  );
+}
+
+export function getPersonalMissionConversation(conversationId: string) {
+  return coreRequest<MobilePersonalMissionConversation>(
+    `/api/mobile/personal-missions?conversationId=${encodeURIComponent(conversationId)}`
+  );
+}
+
 export function sendAssistantMessage(input: {
   message: string;
   conversationId?: string;
@@ -107,7 +157,9 @@ export function sendAssistantMessage(input: {
   return coreRequest<{
     conversationId: string;
     reply: string;
-    payload?: Record<string, unknown>;
+    payload?: Record<string, unknown> & {
+      workflow?: MobileAssistantWorkflow;
+    };
     aiMode?: string;
   }>("/api/assistant/unified", {
     method: "POST",
