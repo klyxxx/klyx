@@ -139,9 +139,9 @@ export const WORKFLOW_ACTION_POLICIES: Record<
     executor: "server",
   },
   generate_quote: {
-    mutationClass: "read",
-    requiresConfirmation: false,
-    executor: "server",
+    mutationClass: "reversible",
+    requiresConfirmation: true,
+    executor: "none",
   },
   request_negotiation: {
     mutationClass: "reversible",
