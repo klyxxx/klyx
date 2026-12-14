@@ -251,7 +251,7 @@ begin
   -- First rollout is deliberately read-only. Sensitive and reversible
   -- mutations cannot enter this queue through this RPC, even if authorized.
   v_dispatchable :=
-    v_action.action_type in ('search_market', 'compute_matching', 'generate_quote')
+    v_action.action_type in ('search_market', 'compute_matching')
     and v_action.mutation_class = 'read'
     and v_action.requires_confirmation is false
     and v_action.executor = 'server';
@@ -376,7 +376,7 @@ grant execute on function public.klyx_dispatch_workflow_action(uuid, uuid)
   to service_role;
 
 comment on function public.klyx_dispatch_workflow_action(uuid, uuid) is
-  'Atomically authorizes and enqueues only allow-listed read-only workflow actions. Mutating action types fail closed.';
+  'Atomically authorizes and enqueues only allow-listed read-only search and matching actions. Quote creation and other mutations fail closed.';
 
 comment on function public.klyx_record_workflow_action_confirmation(
   uuid, uuid, uuid, uuid, text, jsonb
