@@ -37,8 +37,8 @@ declare
   v_action public.klyx_workflow_actions%rowtype;
   v_workflow public.klyx_workflows%rowtype;
   v_confirmation public.klyx_workflow_confirmations%rowtype;
-  v_decision text := lower(pg_catalog.trim(pg_catalog.coalesce(p_decision, '')));
-  v_decision_context jsonb := pg_catalog.coalesce(p_decision_context, '{}'::jsonb);
+  v_decision text := lower(pg_catalog.btrim(coalesce(p_decision, '')));
+  v_decision_context jsonb := coalesce(p_decision_context, '{}'::jsonb);
   v_now timestamptz := pg_catalog.now();
 begin
   if p_action_id is null or p_account_id is null
@@ -288,7 +288,7 @@ begin
   if v_action.status = 'proposed' then
     update public.klyx_workflow_actions as action
        set status = 'authorized',
-           authorized_at = pg_catalog.coalesce(action.authorized_at, v_now),
+           authorized_at = coalesce(action.authorized_at, v_now),
            authorization_context = action.authorization_context ||
              pg_catalog.jsonb_build_object(
                'principal_type', 'system_policy',
