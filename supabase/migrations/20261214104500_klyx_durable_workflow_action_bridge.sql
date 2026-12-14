@@ -632,40 +632,11 @@ begin
       p_retryable
     );
 
-  v_action_status := v_action.status;
-
-  if v_failure.job_status = 'dead_lettered'
-     and v_action.status = 'executing' then
-    update public.klyx_workflow_actions as action
-       set status = 'failed',
-           error_code = v_error_code,
-           updated_at = pg_catalog.now()
-     where action.id = v_action.id
-     returning action.status into v_action_status;
-
-    insert into public.klyx_workflow_events (
-      workflow_id,
-      account_id,
-      event_type,
-      actor_type,
-      step,
-      workflow_version,
-      payload
-    ) values (
-      v_action.workflow_id,
-      p_account_id,
-      'workflow_action.failed',
-      'system',
-      v_workflow.current_step,
-      v_workflow.version,
-      pg_catalog.jsonb_build_object(
-        'action_id', v_action.id,
-        'durable_job_id', v_job.id,
-        'error_code', v_error_code,
-        'attempt_count', v_failure.attempt_count
-      )
-    );
-  end if;
+  select action.status
+    into v_action_status
+    from public.klyx_workflow_actions as action
+   where action.id = v_action.id
+     and action.account_id = p_account_id;
 
   return query
   select v_failure.job_status,
