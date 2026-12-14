@@ -97,8 +97,8 @@ Les exécutions d'un HEAD antérieur ont eu des résultats différents, dont un 
 - URL : https://github.com/klyxxx/klyx/pull/1009
 - Branche : `docs/klyx-commercial-ledger-extension-adr`
 - Base : `feat/klyx-commercial-policy-core`, SHA `892ec33f5f079ec642639fd74c675ecd5b45b0a1`.
-- HEAD : `e8a07a26e4eb6037b5a25067614e6a9d830b6eba`.
-- État : OPEN, non-draft, non fusionnée ; GitHub indiquait `mergeable=false` immédiatement après création. Recontrôler le statut et les éventuels conflits avant revue/merge.
+- HEAD : à relire sur GitHub avant chaque session ; cette PR reçoit également ses propres mises à jour de continuité.
+- État : OPEN, non-draft, non fusionnée ; GitHub indiquait `mergeable=true` après les mises à jour documentaires. Recontrôler le statut, le HEAD et les workflows avant revue/merge.
 - Ajoute uniquement `docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md`.
 - Découverte : le ledger canonique actuel est booking-scoped (`booking_id NOT NULL`) ; ses append RPC, wrappers serveur, lecteurs de réconciliation et certifications reposent sur ce contrat.
 - Recommande une extension additive du ledger existant avec référence de sujet non-réservation, tout en préservant la projection/réconciliation booking. Sépare la vérité financière du registre d'entitlements.
