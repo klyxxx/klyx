@@ -2,6 +2,9 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
+  isDurableWorkflowActionDispatchable,
+} from "@/lib/brain/orchestrator/action-bridge-policy";
+import {
   allowedNextWorkflowSteps,
   assertWorkflowTransition,
   workflowActionPolicy,
@@ -280,6 +283,38 @@ export async function findLatestActiveWorkflow(params: {
   return snapshotFromRow(data as WorkflowRow);
 }
 
+export type WorkflowActionStatus =
+  | "proposed"
+  | "awaiting_confirmation"
+  | "authorized"
+  | "executing"
+  | "executed"
+  | "blocked"
+  | "failed"
+  | "cancelled";
+
+function workflowActionStatus(value: unknown): WorkflowActionStatus {
+  const statuses: readonly WorkflowActionStatus[] = [
+    "proposed",
+    "awaiting_confirmation",
+    "authorized",
+    "executing",
+    "executed",
+    "blocked",
+    "failed",
+    "cancelled",
+  ];
+
+  if (
+    typeof value !== "string" ||
+    !statuses.includes(value as WorkflowActionStatus)
+  ) {
+    throw new Error("KLYX_WORKFLOW_ACTION_STATUS_INVALID");
+  }
+
+  return value as WorkflowActionStatus;
+}
+
 export async function proposeWorkflowAction(params: {
   accountId: string;
   workflow: WorkflowSnapshot;
@@ -288,7 +323,7 @@ export async function proposeWorkflowAction(params: {
   input?: Record<string, unknown>;
 }): Promise<{
   id: string;
-  status: "proposed" | "awaiting_confirmation";
+  status: WorkflowActionStatus;
   mutationClass: "read" | "reversible" | "sensitive";
   requiresConfirmation: boolean;
   automaticExecutionAllowed: false;
@@ -330,10 +365,7 @@ export async function proposeWorkflowAction(params: {
 
       return {
         id: String(existing.id),
-        status:
-          existing.status === "awaiting_confirmation"
-            ? "awaiting_confirmation"
-            : "proposed",
+        status: workflowActionStatus(existing.status),
         mutationClass: existing.mutation_class,
         requiresConfirmation: Boolean(existing.requires_confirmation),
         automaticExecutionAllowed: false,
@@ -345,12 +377,143 @@ export async function proposeWorkflowAction(params: {
 
   return {
     id: String(data.id),
-    status:
-      data.status === "awaiting_confirmation"
-        ? "awaiting_confirmation"
-        : "proposed",
+    status: workflowActionStatus(data.status),
     mutationClass: data.mutation_class,
     requiresConfirmation: Boolean(data.requires_confirmation),
     automaticExecutionAllowed: false,
+  };
+}
+
+
+export type WorkflowActionConfirmationDecision = "approved" | "rejected";
+
+export type WorkflowActionConfirmationResult = {
+  actionId: string;
+  status: string;
+  requiresConfirmation: boolean;
+  authorizedAt: string | null;
+};
+
+export type WorkflowActionDispatchResult = {
+  actionId: string;
+  status: string;
+  durableJobId: string;
+  jobStatus: string;
+  created: boolean;
+};
+
+function firstActionRpcRow<T>(value: unknown): T {
+  const rows = Array.isArray(value) ? value : value ? [value] : [];
+
+  if (rows.length !== 1 || !rows[0] || typeof rows[0] !== "object") {
+    throw new Error("KLYX_WORKFLOW_ACTION_RPC_INVALID_RESULT");
+  }
+
+  return rows[0] as T;
+}
+
+/**
+ * Called only after getAuthenticatedProfile() has validated the bearer token.
+ * The SQL RPC independently verifies that the profile belongs to the supplied
+ * authenticated user and account before recording the confirmation.
+ */
+export async function recordWorkflowActionConfirmation(params: {
+  actionId: string;
+  accountId: string;
+  profileId: string;
+  authUserId: string;
+  decision: WorkflowActionConfirmationDecision;
+}): Promise<WorkflowActionConfirmationResult> {
+  const { data, error } = await supabaseAdmin.rpc(
+    "klyx_record_workflow_action_confirmation",
+    {
+      p_action_id: params.actionId,
+      p_account_id: params.accountId,
+      p_profile_id: params.profileId,
+      p_auth_user_id: params.authUserId,
+      p_decision: params.decision,
+      p_decision_context: {
+        source: "workflow_action_confirmation_api",
+      },
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message, { cause: error });
+  }
+
+  const row = firstActionRpcRow<{
+    action_id: string;
+    action_status: string;
+    requires_confirmation: boolean;
+    authorized_at: string | null;
+  }>(data);
+
+  if (
+    !row.action_id ||
+    !row.action_status ||
+    typeof row.requires_confirmation !== "boolean"
+  ) {
+    throw new Error("KLYX_WORKFLOW_ACTION_CONFIRMATION_INVALID_RESULT");
+  }
+
+  return {
+    actionId: row.action_id,
+    status: row.action_status,
+    requiresConfirmation: row.requires_confirmation,
+    authorizedAt: row.authorized_at ?? null,
+  };
+}
+
+/**
+ * Transactional SQL dispatch. The caller-supplied action type is only an
+ * early guard; PostgreSQL re-reads and validates the canonical action row.
+ * This bridge currently accepts read-only actions only.
+ */
+export async function dispatchWorkflowAction(params: {
+  actionId: string;
+  accountId: string;
+  actionType: WorkflowActionType;
+}): Promise<WorkflowActionDispatchResult> {
+  if (!isDurableWorkflowActionDispatchable(params.actionType)) {
+    throw new Error("KLYX_WORKFLOW_ACTION_TYPE_NOT_DISPATCHABLE");
+  }
+
+  const { data, error } = await supabaseAdmin.rpc(
+    "klyx_dispatch_workflow_action",
+    {
+      p_action_id: params.actionId,
+      p_account_id: params.accountId,
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message, { cause: error });
+  }
+
+  const row = firstActionRpcRow<{
+    action_id: string;
+    action_status: string;
+    durable_job_id: string;
+    job_status: string;
+    created: boolean;
+  }>(data);
+
+  if (
+    !row.action_id ||
+    !row.action_status ||
+    !row.durable_job_id ||
+    !row.job_status ||
+    typeof row.created !== "boolean"
+  ) {
+    throw new Error("KLYX_WORKFLOW_ACTION_DISPATCH_INVALID_RESULT");
+  }
+
+  return {
+    actionId: row.action_id,
+    status: row.action_status,
+    durableJobId: row.durable_job_id,
+    jobStatus: row.job_status,
+    created: row.created,
   };
 }
