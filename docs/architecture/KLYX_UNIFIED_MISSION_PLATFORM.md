@@ -157,15 +157,15 @@ Les trois surfaces utilisent le même backend, les mêmes missions, les mêmes d
 
 ## Contrôles de coûts
 
-Le mode externe `zero` existant reste le défaut de développement et de CI. Le nouveau produit peut utiliser un mode `guarded` uniquement après configuration explicite :
-- fournisseur autorisé ;
-- plafond dur côté fournisseur confirmé ;
-- budget KLYX positif ;
-- quotas par utilisateur / mission ;
-- télémétrie de coût ;
-- fallback déterministe ou revue humaine.
+Le zéro coût n'est plus une contrainte stratégique de construction du nouveau KLYX. Le produit peut utiliser des modèles IA, API, services cloud et intégrations payantes lorsqu'ils apportent une capacité réelle.
 
-Le fait que le budget de construction ne soit plus strictement nul n'autorise ni activation automatique de services payants, ni migration de plan, ni dépense API non plafonnée.
+Il faut distinguer :
+- **Budget de construction** : dépenses de développement, d'outillage, d'hébergement et de tests. Elles sont autorisées dans un budget décidé et suivi, sans obligation artificielle de rester à 0 €.
+- **Coût d'exécution** : chaque outil doit mesurer ses coûts variables (modèle, recherche, API, stockage, notifications, paiements et support) et appliquer des plafonds.
+- **Mode `zero`** : utile pour les tests déterministes et les scénarios qui doivent garantir zéro appel externe ; ce n'est plus le mode produit imposé à toutes les fonctionnalités.
+- **Mode `guarded`** : mode normal pour les capacités payantes approuvées, avec fournisseurs activés explicitement, plafonds de dépense côté fournisseur, budget KLYX, quotas par utilisateur / mission, télémétrie et mécanismes de repli.
+
+Les dépenses ne sont donc pas interdites. Elles doivent être justifiées, plafonnées et mesurées. Aucun abonnement fournisseur, dépassement de quota, changement de plan ou activation Stripe LIVE ne doit se produire silencieusement.
 
 ## Critères d'acceptation de la première livraison
 
@@ -178,7 +178,8 @@ Le fait que le budget de construction ne soit plus strictement nul n'autorise ni
 - Les actions à risque attendent une autorisation explicite.
 - Le résultat est identique et consultable depuis web et mobile.
 - Les tests existants de réservation, paiement, ledger, KYC et settlement restent verts.
-- Aucun provider payant ni Stripe LIVE n'est activé par cette évolution.
+- Les providers payants peuvent être utilisés dans les limites budgétaires explicitement configurées et vérifiées.
+- Aucune dépense récurrente, augmentation de plan ou activation Stripe LIVE ne peut être déclenchée silencieusement.
 
 ## Hors périmètre de cette fondation
 
