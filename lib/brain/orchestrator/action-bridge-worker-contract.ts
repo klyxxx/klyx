@@ -7,6 +7,7 @@ export type WorkflowActionSearchInput = {
   countryCode: string;
   date: string | null;
   time: string | null;
+  endTime: string | null;
   durationHours: number | null;
   budgetMax: number | null;
   pricingType: "all" | "hourly" | "fixed";
@@ -168,6 +169,7 @@ export function parseWorkflowActionSearchInput(
     countryCode,
     date,
     time,
+    endTime: endTimeText ? endTimeText : null,
     durationHours,
     budgetMax,
     pricingType: pricingValue as WorkflowActionSearchInput["pricingType"],
@@ -191,8 +193,9 @@ export function buildWorkflowActionSearchUrl(
   url.searchParams.set("pricing", input.pricingType);
 
   if (input.date) url.searchParams.set("date", input.date);
-  if (input.time) url.searchParams.set("time", input.time);
-  if (input.durationHours != null) {
+  if (input.time) url.searchParams.set("start", input.time);
+  if (input.endTime) url.searchParams.set("end", input.endTime);
+  if (input.durationHours != null && !input.endTime) {
     url.searchParams.set("duration", String(input.durationHours));
   }
   if (input.budgetMax != null) {
