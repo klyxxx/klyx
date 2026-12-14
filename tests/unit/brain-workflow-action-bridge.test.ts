@@ -14,7 +14,6 @@ describe("durable workflow action bridge policy", () => {
     expect(DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST).toEqual([
       "search_market",
       "compute_matching",
-      "generate_quote",
     ]);
 
     const allowed = (
@@ -30,6 +29,7 @@ describe("durable workflow action bridge policy", () => {
 
   it("fails closed for reversible, sensitive and non-server actions", () => {
     const blocked: WorkflowActionType[] = [
+      "generate_quote",
       "request_negotiation",
       "create_booking",
       "capture_payment",
