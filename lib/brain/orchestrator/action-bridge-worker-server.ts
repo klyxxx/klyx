@@ -336,7 +336,7 @@ async function executeReadOnlyAction(
     );
   }
 
-  const providers = compactWorkflowActionProviders(payload.providers);
+  const providers = compactWorkflowActionProviders(payload.providers, 12);
 
   if (actionType === "search_market") {
     return {
@@ -629,7 +629,7 @@ export async function runWorkflowActionWorkerTick(): Promise<{
   const jobs = await claimKlyxDurableJobs({
     workerId,
     jobTypes: [JOB_TYPE],
-    limit: 10,
+    limit: 3,
     leaseSeconds: ACTION_WORKER_LEASE_SECONDS,
   });
 
