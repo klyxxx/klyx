@@ -19,7 +19,7 @@
 - URL : https://github.com/klyxxx/klyx/pull/1003
 - Branche : feat/unified-mission-platform-foundation
 - Base : main
-- HEAD vérifié : dedef693d93d0cef0edf71a5855324b29796585d
+- HEAD vérifié : a0d0153756e4a5cc8ac6c97fd196b5e74e58decc
 - État : OPEN, DRAFT, non fusionnée ; GitHub indiquait mergeable=true au dernier relevé.
 - 21 fichiers changés selon les métadonnées GitHub.
 - Ajoute l'intention personal_task, le mode personal au workflow existant, la persistance via /api/brain/converse et un premier indicateur de mission dans l'assistant web.
@@ -42,6 +42,8 @@
 - KLYX E2E, Complete Engine, Golden Path et Performance : pending.
 - Les deux workflows Stripe TEST spécialisés : skipped par leurs conditions de déclenchement.
 - Les états queued/pending/skipped ne sont pas des succès.
+
+**CI du HEAD actuel a0d0153756e4a5cc8ac6c97fd196b5e74e58decc, recontrôlée le 14 décembre 2026 :** KLYX E2E, Complete Engine, Golden Path, Performance, Tolgee, Security, Autonomous Offline et Provider Storage sont tous terminés avec success. Les deux certifications Stripe TEST spécialisées restent skipped. Aucun test Stripe TEST de vente d'outils/abonnement n'existe encore.
 
 Les exécutions d'un HEAD antérieur ont eu des résultats différents, dont un écart UX screenshot desktop ; ils ne sont pas transférables à ce HEAD. Le polissage visuel est volontairement différé conformément à la priorité fonctionnelle actuelle.
 
@@ -70,6 +72,25 @@ Les exécutions d'un HEAD antérieur ont eu des résultats différents, dont un 
 - 11 fichiers changés : quatre documents produit canoniques et sept pointeurs/compatibilités historiques.
 - Aucun code runtime, client ou migration Supabase ajouté par cette PR documentaire.
 - Les checks du nouveau HEAD doivent être relus sur GitHub ; aucun résultat vert n'est présumé.
+
+## 2.4 Évolutions commerciales en cours
+
+### PR #1007 — décisions commerciales canoniques
+- URL : https://github.com/klyxxx/klyx/pull/1007
+- Branche : `docs/klyx-commercial-access-model-2026-12-14`
+- HEAD de la branche documentaire avant la tranche code : `af3f7d1486dd5e4fa3abe9b53d1c284c538aef30`
+- État au 14 décembre 2026 : OPEN, DRAFT, non fusionnée ; cible #1003.
+- Met à jour MASTER_BLUEPRINT, DECISION_REGISTER, REQUIREMENTS_TRACEABILITY et IMPLEMENTATION_STATE.
+- Aucun runtime ni migration dans cette PR.
+
+### PR #1008 — noyau de politique commerciale
+- URL : https://github.com/klyxxx/klyx/pull/1008
+- Branche : `feat/klyx-commercial-policy-core`
+- HEAD : `35aca94ed21414cb62fde80bc24cc48059542e76`
+- État au 14 décembre 2026 : OPEN, DRAFT, non fusionnée ; empilée sur #1007.
+- Ajoute `lib/commercial/access-policy.ts` et ses tests unitaires.
+- Implémente uniquement les fonctions de politique déterministes ; aucune persistance, API, Checkout ou webhook d'entitlement n'est encore intégrée.
+- Aucun résultat CI n'était disponible pour ce HEAD au moment de ce relevé ; ne pas considérer les tests comme passés.
 
 ## 3. Fondations du dépôt présentes sur main
 
