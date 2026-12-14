@@ -56,6 +56,7 @@ type WorkflowRow = {
   id: string;
   account_id: string;
   status: string;
+  mode: string;
 };
 
 type JobScopeRow = {
@@ -247,7 +248,7 @@ async function loadCanonicalAction(
 
   const { data: workflowData, error: workflowError } = await supabaseAdmin
     .from("klyx_workflows")
-    .select("id, account_id, status")
+    .select("id, account_id, status, mode")
     .eq("id", workflowId)
     .eq("account_id", currentJob.account_id)
     .maybeSingle();
@@ -510,6 +511,7 @@ async function processClaimedAction(input: {
       loaded.action.status !== "executing" ||
       loaded.workflow.status !== "active" &&
         loaded.workflow.status !== "waiting" ||
+      loaded.workflow.mode !== "request" ||
       loaded.action.executor !== "server" ||
       loaded.action.mutation_class !== "read" ||
       loaded.action.requires_confirmation ||
