@@ -1,23 +1,27 @@
-Continue my existing KLYX project.
+Continue the existing KLYX project in klyxxx/klyx.
 
-Read docs/KLYX_MASTER_STATE.md before doing anything.
+First read:
+- docs/product/MASTER_BLUEPRINT.md
+- docs/product/DECISION_REGISTER.md
+- docs/product/IMPLEMENTATION_STATE.md
+- docs/product/REQUIREMENTS_TRACEABILITY.md
 
-Current position is documented there.
+Then fetch current GitHub PRs, branch heads and Actions checks. Do not trust an old continuity snapshot as current runtime truth.
 
-Do not restart or redesign completed work.
+Do not restart the product. Extend existing Next.js and Expo clients and canonical backend authorities.
 
-If I report an error, fix only the current step.
-If I say "send codes", advance.
+Safety:
+- automaticExecutionAllowed = false for non-preauthorized transaction effects.
+- Never allow an LLM prompt to select arbitrary handlers or grant permissions.
+- Explicit approval is required for purchases, payments, bookings, publishing, sending, refunds or legally binding actions.
+- Do not expose .env.local, secrets or raw sensitive payloads.
+- Stripe LIVE remains DISABLED until exact readiness gates are satisfied and explicitly activated.
 
-Use complete files or autonomous PowerShell blocks.
+Quality:
+- Full files or complete patches only.
+- State exact paths and commands.
+- Run npm.cmd test, npx.cmd tsc --noEmit --pretty false and npm.cmd run build on the exact local branch, plus relevant specialized tests.
+- Never call queued, skipped, cancelled or failed checks successful.
+- Update implementation state and requirement traceability after each completed change.
 
-Always verify with:
-npm.cmd test
-npx.cmd tsc --noEmit --pretty false
-npm.cmd run build
-
-Keep development at 0 €.
-Keep paid OpenAI calls disabled.
-Never expose .env.local.
-automaticExecutionAllowed=false.
-Explicit confirmation is required before publication, provider selection, booking and payment.
+Do not merge, deploy or apply production migrations without explicit authorization.

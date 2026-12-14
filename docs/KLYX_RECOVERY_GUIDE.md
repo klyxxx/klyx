@@ -2,137 +2,55 @@
 
 ## Production incident
 
-For a production outage, security/privacy incident, Supabase/Auth failure, payment/webhook anomaly or data-integrity concern, use:
+For a production outage, security/privacy incident, Supabase/Auth failure, payment/webhook anomaly or data-integrity concern, use docs/operations/KLYX_INCIDENT_RUNBOOK.md.
 
-`docs/operations/KLYX_INCIDENT_RUNBOOK.md`
-
-This recovery guide is primarily for local/project recovery. Do not use local recovery shortcuts as a production incident procedure.
-
----
+This guide is primarily for local/project recovery. Do not use local recovery shortcuts as a production incident procedure.
 
 ## If a new ChatGPT conversation is required
 
-Give the new conversation these files first:
+Provide these four canonical documents first:
 
-1. docs/KLYX_MASTER_STATE.md
-2. docs/KLYX_CONTINUITY_STATE.json
-3. docs/KLYX_NEXT_SESSION_PROMPT.md
+1. docs/product/MASTER_BLUEPRINT.md
+2. docs/product/DECISION_REGISTER.md
+3. docs/product/IMPLEMENTATION_STATE.md
+4. docs/product/REQUIREMENTS_TRACEABILITY.md
 
-Then say:
+Then say: "Continue KLYX from the current GitHub state. Do not restart."
 
-"Continue KLYX from the exact current step. Do not restart."
-
----
+The legacy docs/KLYX_MASTER_STATE.md, docs/KLYX_CONTINUITY_STATE.json and docs/KLYX_NEXT_SESSION_PROMPT.md remain compatibility entry points and point to the canonical product documents.
 
 ## If the local project is damaged
 
-Repository:
+Repository remote: https://github.com/klyxxx/klyx
 
-C:\Users\fenjo\Documents\klyx
+Do not delete the damaged repository immediately. Rename it first, then clone the remote into a new directory. Install dependencies and restore .env.local locally from an approved secret store or provider dashboard. Never retrieve .env.local from GitHub or paste it into ChatGPT.
 
-Remote:
+After cloning, checkout the exact branch and SHA being continued, then run:
 
-klyxxx/klyx
-
-Never delete the damaged repository immediately.
-
-Rename it first, for example:
-
-C:\Users\fenjo\Documents\klyx-damaged
-
-Then clone the GitHub repository again.
-
-Example:
-
-git clone <KLYX-GITHUB-REMOTE> klyx
-
-After cloning:
-
+~~~powershell
 npm install
-
-Then restore .env.local locally.
-
-Never retrieve .env.local from GitHub because it must not exist there.
-
-Then verify:
-
 npm.cmd test
-
 npx.cmd tsc --noEmit --pretty false
-
 npm.cmd run build
+~~~
 
----
-
-## If .env.local disappears
-
-Do not recreate secrets from memory.
-
-Possible recovery sources:
-
-- local safe backups
-- VS Code Timeline / History
-- original provider dashboards
-
-Never paste the complete .env.local into ChatGPT.
-
-Never commit it.
-
----
+Add relevant E2E, security, migration-isolated and specialized payment tests for the change.
 
 ## If a code evolution fails
 
-Do not advance.
+Do not advance past a failed step. Preserve the exact error, branch and SHA, inspect the failing boundary, and fix that change only.
 
-Send the exact terminal error.
+## Git and Supabase protection
 
-Fix only the current step.
+Inspect git status --short before changing or recovering local work. Do not use destructive reset commands without a deliberate recovery plan.
 
----
+Never casually run linked destructive Supabase commands such as supabase db reset --linked, supabase db push --linked, migration repair, migration up or db pull. Production migrations require a reviewed plan, backup/restore posture, exact SHA and explicit operational approval.
 
-## If Git becomes dirty
+## KLYX invariants
 
-First inspect:
-
-git status --short
-
-Do not use:
-
-git reset --hard
-
-unless there is a deliberate recovery plan.
-
----
-
-## Supabase protection
-
-Canonical migration:
-
-supabase/migrations/20260814000000_klyx_canonical_baseline.sql
-
-Do not casually run linked destructive commands.
-
-Avoid unplanned:
-
-supabase db reset --linked
-supabase db push --linked
-supabase migration repair
-supabase migration up --linked
-supabase db pull
-
----
-
-## KLYX safety invariants
-
-KLYX may automatically execute reversible/non-transactional agent steps such as understanding a need, searching providers and choosing a candidate.
-
-Explicit client action remains required before an engaging transaction such as:
-
-- publishing a marketplace request
-- creating/confirming a booking
-- payment
-- cancellation/refund or another irreversible financial action
-
-Booking and payment remain separate boundaries: confirming a booking must never silently trigger payment.
-
-Agent actions and authorizations must remain durable, auditable and idempotent. LLM infrastructure cannot silently bypass these transaction boundaries.
+- Mission, booking, payment, ledger, settlement, risk, KYC and Operations are separate authorities.
+- Booking confirmation does not silently trigger payment.
+- Explicit confirmation remains required for transaction and other sensitive external effects.
+- Durable jobs are at-least-once; idempotency and domain fencing remain mandatory.
+- LLM output is not proof of an external result.
+- Stripe LIVE stays DISABLED unless exact release and financial readiness gates are satisfied and explicitly activated.
