@@ -697,4 +697,112 @@ comment on function public.klyx_fail_workflow_action_job(
 ) is
   'Fences an action job failure through the durable lease RPC and moves the canonical action to failed only when the job reaches the DLQ.';
 
+
+create or replace function public.klyx_sync_workflow_action_dead_letter()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $klyx_action_dlq_sync$
+declare
+  v_action public.klyx_workflow_actions%rowtype;
+  v_workflow public.klyx_workflows%rowtype;
+  v_error_code text := coalesce(
+    new.last_error_code,
+    'KLYX_WORKFLOW_ACTION_DEAD_LETTERED'
+  );
+begin
+  if
+    new.job_type <> 'orchestration.action'
+    or new.status <> 'dead_lettered'
+    or old.status = 'dead_lettered'
+  then
+    return new;
+  end if;
+
+  select action.*
+    into v_action
+    from public.klyx_workflow_actions as action
+   where action.durable_job_id = new.id
+     and action.account_id = new.account_id
+   for update;
+
+  if not found or v_action.status <> 'executing' then
+    return new;
+  end if;
+
+  select workflow.*
+    into v_workflow
+    from public.klyx_workflows as workflow
+   where workflow.id = v_action.workflow_id
+     and workflow.account_id = v_action.account_id
+   for update;
+
+  if not found then
+    update public.klyx_workflow_actions as action
+       set status = 'failed',
+           error_code = v_error_code,
+           updated_at = pg_catalog.now()
+     where action.id = v_action.id
+       and action.status = 'executing';
+    return new;
+  end if;
+
+  update public.klyx_workflow_actions as action
+     set status = 'failed',
+         error_code = v_error_code,
+         updated_at = pg_catalog.now()
+   where action.id = v_action.id
+     and action.status = 'executing';
+
+  insert into public.klyx_workflow_events (
+    workflow_id,
+    account_id,
+    event_type,
+    actor_type,
+    step,
+    workflow_version,
+    payload
+  ) values (
+    v_workflow.id,
+    v_action.account_id,
+    'workflow_action.failed',
+    'system',
+    v_workflow.current_step,
+    v_workflow.version,
+    pg_catalog.jsonb_build_object(
+      'action_id', v_action.id,
+      'durable_job_id', new.id,
+      'error_code', v_error_code,
+      'attempt_count', new.attempt_count,
+      'source', 'durable_job_dead_letter'
+    )
+  );
+
+  return new;
+end;
+$klyx_action_dlq_sync$;
+
+alter function public.klyx_sync_workflow_action_dead_letter()
+  owner to postgres;
+
+revoke all on function public.klyx_sync_workflow_action_dead_letter()
+  from public, anon, authenticated;
+
+grant execute on function public.klyx_sync_workflow_action_dead_letter()
+  to service_role;
+
+drop trigger if exists klyx_workflow_action_dead_letter_sync
+  on public.ops_durable_jobs;
+
+create trigger klyx_workflow_action_dead_letter_sync
+after update of status on public.ops_durable_jobs
+for each row
+when (
+  new.job_type = 'orchestration.action'
+  and new.status = 'dead_lettered'
+  and old.status is distinct from new.status
+)
+execute function public.klyx_sync_workflow_action_dead_letter();
+
 commit;
