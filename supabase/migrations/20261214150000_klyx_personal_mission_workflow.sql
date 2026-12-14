@@ -271,22 +271,22 @@ begin
     from public.klyx_workflow_steps s
    where s.workflow_id = v_workflow.id;
 
-  update public.klyx_workflow_steps
-     set exited_at = coalesce(exited_at, now())
-   where workflow_id = v_workflow.id
-     and exited_at is null;
+  update public.klyx_workflow_steps as s
+     set exited_at = coalesce(s.exited_at, now())
+   where s.workflow_id = v_workflow.id
+     and s.exited_at is null;
 
-  update public.klyx_workflows
+  update public.klyx_workflows as w
      set current_step = p_to_step,
          status = case when v_completes_workflow then 'completed' else 'active' end,
-         version = version + 1,
+         version = w.version + 1,
          completed_at = case
-           when v_completes_workflow then coalesce(completed_at, now())
-           else completed_at
+           when v_completes_workflow then coalesce(w.completed_at, now())
+           else w.completed_at
          end,
          updated_at = now()
-   where id = v_workflow.id
-   returning * into v_workflow;
+   where w.id = v_workflow.id
+   returning w.* into v_workflow;
 
   insert into public.klyx_workflow_steps (
     workflow_id,
