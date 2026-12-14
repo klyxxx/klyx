@@ -1,7 +1,7 @@
 # KLYX — IMPLEMENTATION STATE
 
 > Photo vérifiée du dépôt et des PR ; ce document décrit l'état réel, pas la cible.
-> Dernière vérification : 14 décembre 2026.
+> Dernière vérification : 14 décembre 2026, 19:43 CET.
 > Dépôt : https://github.com/klyxxx/klyx
 
 ## 1. Source de vérité sur main
@@ -79,18 +79,31 @@ Les exécutions d'un HEAD antérieur ont eu des résultats différents, dont un 
 - URL : https://github.com/klyxxx/klyx/pull/1007
 - Branche : `docs/klyx-commercial-access-model-2026-12-14`
 - HEAD de la branche documentaire avant la tranche code : `af3f7d1486dd5e4fa3abe9b53d1c284c538aef30`
-- État au 14 décembre 2026 : OPEN, DRAFT, non fusionnée ; cible #1003.
+- État vérifié le 14 décembre 2026 : OPEN, non-draft (prête pour revue), non fusionnée ; cible #1003.
 - Met à jour MASTER_BLUEPRINT, DECISION_REGISTER, REQUIREMENTS_TRACEABILITY et IMPLEMENTATION_STATE.
 - Aucun runtime ni migration dans cette PR.
 
 ### PR #1008 — noyau de politique commerciale
 - URL : https://github.com/klyxxx/klyx/pull/1008
 - Branche : `feat/klyx-commercial-policy-core`
-- HEAD : `35aca94ed21414cb62fde80bc24cc48059542e76`
-- État au 14 décembre 2026 : OPEN, DRAFT, non fusionnée ; empilée sur #1007.
+- HEAD : `892ec33f5f079ec642639fd74c675ecd5b45b0a1`
+- État vérifié le 14 décembre 2026 : OPEN, non-draft (prête pour revue), non fusionnée ; empilée sur #1007.
 - Ajoute `lib/commercial/access-policy.ts` et ses tests unitaires.
 - Implémente uniquement les fonctions de politique déterministes ; aucune persistance, API, Checkout ou webhook d'entitlement n'est encore intégrée.
-- Aucun résultat CI n'était disponible pour ce HEAD au moment de ce relevé ; ne pas considérer les tests comme passés.
+- Aucun workflow n'était retourné pour ce HEAD exact lors de la vérification du 14 décembre 2026 à 19:36 CET ; ne pas considérer les tests comme passés.
+
+
+### PR #1009 — architecture du ledger commercial
+- URL : https://github.com/klyxxx/klyx/pull/1009
+- Branche : `docs/klyx-commercial-ledger-extension-adr`
+- Base : `feat/klyx-commercial-policy-core`, SHA `892ec33f5f079ec642639fd74c675ecd5b45b0a1`.
+- HEAD : à relire sur GitHub avant chaque session ; cette PR reçoit également ses propres mises à jour de continuité.
+- État : OPEN, non-draft, non fusionnée ; GitHub indiquait `mergeable=true` après les mises à jour documentaires. Recontrôler le statut, le HEAD et les workflows avant revue/merge.
+- Ajoute uniquement `docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md`.
+- Découverte : le ledger canonique actuel est booking-scoped (`booking_id NOT NULL`) ; ses append RPC, wrappers serveur, lecteurs de réconciliation et certifications reposent sur ce contrat.
+- Recommande une extension additive du ledger existant avec référence de sujet non-réservation, tout en préservant la projection/réconciliation booking. Sépare la vérité financière du registre d'entitlements.
+- Aucun runtime, migration, Checkout, webhook ou changement de production n'est inclus.
+- Aucun workflow n'était encore retourné pour le HEAD #1009 au moment du relevé ; aucune validation CI n'est présumée.
 
 ## 3. Fondations du dépôt présentes sur main
 
@@ -149,21 +162,35 @@ Les règles sont maintenant consignées dans le DECISION_REGISTER et le MASTER_B
 
 **État vérifié :** aucun registre runtime d'entitlements/outils personnels ni parcours d'abonnement n'a été retrouvé dans les sources examinées. Aucune migration, route, table, Checkout TEST ou mutation production n'a été ajoutée ou exécutée dans cette évolution documentaire. Les migrations de la mission personnelle restent sur la PR #1003 et absentes de l'historique de production observé.
 
-## 6. Prochain ordre de travail
+## 6. Prochain ordre de travail — deux chantiers coordonnés
 
-1. Obtenir les résultats CI complets pour le HEAD courant de #1003 et corriger toute régression.
-2. Implémenter le handler allowlist personal_provider_search sur le service de recherche prestataires déjà existant, en lecture seule.
-3. Persister le résultat dans un artefact privé, produire le result_ref et son SHA-256, puis terminer le job durable.
-4. Faire transiter la mission par verification et appeler la RPC serveur-only de clôture uniquement avec un reçu validé.
-5. Ajouter des tests d'intégration réels pour scope du job, résultat absent, hash incohérent, compte différent, job non réussi, replay et lease expiré.
-6. Revalider #1004 après son réalignement et son nouveau Mobile CI.
-7. Actualiser le présent état et la traçabilité après chaque preuve.
-8. Construire ensuite les entitlements 24 h et scénarios Stripe TEST.
-9. Finaliser le design visuel après stabilité des parcours et données.
+Les évolutions produit et économique avancent en parallèle, en gardant les mêmes autorités backend.
+
+### Chantier missions / assistant
+1. Finaliser la revue et les contrôles requis du HEAD #1003 ; ses huit workflows principaux sont terminés en success sur `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`. Les deux certifications Stripe TEST spécialisées sont skipped, pas passées.
+2. Implémenter le handler allowlist `personal_provider_search` sur le service de recherche prestataires déjà existant, en lecture seule.
+3. Persister l'artefact de résultat privé, calculer `result_ref` et SHA-256, terminer le job durable et fournir la preuve typée à la RPC de clôture.
+4. Compléter le dossier de mission et la reprise Web/mobile sur les contrats partagés.
+
+### Chantier économique
+1. Revoir l'ADR de #1009 et finaliser le modèle d'extension du ledger canonique, sans second ledger ni booking artificiel.
+2. Disposer d'un clone local et d'un CLI Supabase cohérent avec le dépôt ; générer la migration via `supabase migration new`, puis tester dans PostgreSQL 17 isolé. Aucun schéma de production ne doit être modifié.
+3. Concevoir les tables et RPC atomiques serveur-only pour achats confirmés, droits 24 h, crédits reportés, limites de concurrence, consommation après succès vérifié, abonnements et révocations.
+4. Étendre le webhook Stripe existant et sa table d'idempotence ; aucun endpoint ni registre de webhooks supplémentaire.
+5. Connecter les contrôles d'entitlement avant chaque handler d'outil et n'enregistrer le débit qu'après preuve de réussite.
+6. Ajouter les scénarios Stripe TEST : replay, hors ordre, paiement en attente/échoué, expiration, remboursement, essai, renouvellement, annulation et changement de formule.
+
+### Dépendances et gates
+- #1007, #1008 et #1009 sont empilées sur #1003 ; #1009 est empilée sur #1008. Ne pas fusionner dans le désordre.
+- #1004 et #1005 ont une base SHA obsolète par rapport au HEAD actuel #1003 ; les réaligner avant toute fusion.
+- #1007, #1008 et #1009 n'avaient pas de workflows retournés pour leurs HEAD exacts lors du dernier relevé. Ne présumer aucun succès CI.
+- Les prix, quotas payants exacts, la taxonomie initiale du catalogue et le traitement d'un job déjà en cours à l'expiration restent ouverts.
+- Les migrations commerciales et celles de mission ne sont pas appliquées à Supabase production.
+- Aucun test local n'a été exécuté dans cette tâche : commits effectués via GitHub uniquement.
 
 ## 7. Sécurité et production
 
-- Aucune PR #1003, #1004 ou #1005 n'est fusionnée au moment de la vérification.
+- Aucune PR #1003 à #1009 n'est fusionnée au moment de la vérification.
 - Aucun déploiement production provoqué par ces changements.
 - Les deux migrations du mode personnel restent non appliquées à Supabase production.
 - Aucun achat, paiement, remboursement ou action externe effectué.
