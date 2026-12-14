@@ -112,15 +112,15 @@ function score(value: string, signals: readonly Signal[]): number {
 
 function question(locale: string | null | undefined): string {
   if (locale === "en") {
-    return "Do you want KLYX to find a service for you, find paid work, or manage an existing mission?";
+    return "Do you want KLYX to find a service, find paid work, organize a personal task, or answer a question?";
   }
 
   if (locale === "nl") {
-    return "Wil je dat KLYX een dienst voor je vindt, betaalde opdrachten zoekt of een bestaande opdracht beheert?";
+    return "Wil je dat KLYX een dienst vindt, betaald werk zoekt, een persoonlijke taak organiseert of een vraag beantwoordt?";
   }
 
   if (locale === "de") {
-    return "Soll KLYX einen Service für dich finden, bezahlte Aufträge suchen oder einen bestehenden Auftrag verwalten?";
+    return "Soll KLYX einen Service finden, bezahlte Aufträge suchen, eine persönliche Aufgabe organisieren oder eine Frage beantworten?";
   }
 
   return "Tu veux que KLYX trouve un service, cherche des missions rémunérées, organise une tâche personnelle ou réponde à une question ?";
