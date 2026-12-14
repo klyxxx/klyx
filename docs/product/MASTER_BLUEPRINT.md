@@ -443,6 +443,7 @@ Le prix mensuel d'un abonnement est égal à la somme des équivalents mensuels 
 - Le prix de référence est défini en EUR.
 - La même grille de prix de référence s'applique mondialement ; le montant est converti dans la devise présentée au client.
 - Le montant final et la devise de débit doivent être visibles avant confirmation.
+- Pour représenter ces cycles fixes dans Stripe Billing, le prix récurrent mensuel utilise `interval=week` avec `interval_count=4` et l'annuel `interval=week` avec `interval_count=48` ; ne pas utiliser `interval=month`/`year`, qui suivraient le calendrier civil. Vérifier l'API version configurée, le moyen de paiement et les factures en Stripe TEST avant activation.
 - Les montants exacts restent **À DÉFINIR** après inventaire du catalogue, mesure des coûts réels par outil, frais de paiement, taxes, support, fraude et marge de sécurité.
 - Une devise techniquement convertible ou prise en charge par un prestataire ne signifie pas que KLYX peut vendre dans le pays concerné. Les contrôles de marché, de paiement, de fiscalité, de conformité et de support demeurent obligatoires.
 - La conversion ne doit jamais provoquer une modification silencieuse du prix de référence ni masquer les règles d'arrondi.
