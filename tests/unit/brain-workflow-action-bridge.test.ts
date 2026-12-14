@@ -10,7 +10,7 @@ import {
 } from "@/lib/brain/orchestrator/state-machine";
 
 describe("durable workflow action bridge policy", () => {
-  it("allows exactly the three server-side read-only action types", () => {
+  it("allows exactly the two server-side read-only action types", () => {
     expect(DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST).toEqual([
       "search_market",
       "compute_matching",
