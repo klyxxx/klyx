@@ -15,9 +15,17 @@ export const DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST = [
 ] as const satisfies readonly WorkflowActionType[];
 
 export function isDurableWorkflowActionDispatchable(
-  actionType: WorkflowActionType
+  actionType: WorkflowActionType | string
 ): boolean {
-  const policy = workflowActionPolicy(actionType);
+  if (
+    !DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST.includes(
+      actionType as (typeof DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST)[number]
+    )
+  ) {
+    return false;
+  }
+
+  const policy = workflowActionPolicy(actionType as WorkflowActionType);
 
   return (
     DURABLE_WORKFLOW_ACTION_DISPATCH_ALLOWLIST.includes(actionType as
