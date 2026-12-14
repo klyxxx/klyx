@@ -408,7 +408,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $klyx_action_result$
 declare
   v_job public.ops_durable_jobs%rowtype;
   v_action public.klyx_workflow_actions%rowtype;
@@ -538,7 +538,7 @@ begin
 
   return query select v_action.id, v_action.status, v_action.result_ref;
 end;
-$;
+$klyx_action_result$;
 
 alter function public.klyx_record_workflow_action_result(
   uuid, uuid, uuid, text, uuid, text, jsonb
@@ -570,7 +570,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $klyx_action_failure$
 declare
   v_job public.ops_durable_jobs%rowtype;
   v_action public.klyx_workflow_actions%rowtype;
@@ -673,7 +673,7 @@ begin
          v_failure.next_available_at,
          v_action_status;
 end;
-$;
+$klyx_action_failure$;
 
 alter function public.klyx_fail_workflow_action_job(
   uuid, uuid, uuid, uuid, text, text, boolean
