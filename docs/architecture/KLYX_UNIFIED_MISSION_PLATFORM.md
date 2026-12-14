@@ -1,0 +1,190 @@
+# KLYX — Evolution vers la plateforme de missions personnelles
+
+Status: proposed implementation architecture
+Branch: `feat/unified-mission-platform-foundation`
+
+## Décision produit
+
+KLYX évolue d'une plateforme principalement orientée services / réservations vers un assistant d'exécution de missions du quotidien.
+
+L'utilisateur exprime un résultat attendu. KLYX :
+1. comprend l'objectif et les contraintes ;
+2. propose un plan court et vérifiable ;
+3. sélectionne les outils nécessaires ;
+4. demande les autorisations requises ;
+5. exécute les étapes compatibles avec ces autorisations ;
+6. vérifie les résultats ;
+7. conserve l'état de la mission pour la reprendre depuis mobile, web ou desktop.
+
+Le modèle est une hypothèse produit à valider avec des utilisateurs. Il ne faut pas présenter l'adoption ou la volonté de payer comme déjà démontrées.
+
+## Règle d'architecture : étendre, ne pas remplacer
+
+Réutiliser les autorités existantes :
+- Supabase Auth et profils pour l'identité ;
+- les préférences et la mémoire existantes, avec leurs contrôles de consentement ;
+- `ops_durable_jobs` pour l'exécution durable, les leases, l'idempotence, les retries et la DLQ ;
+- `ops_events` pour la corrélation et l'audit opérationnel ;
+- Human Operations pour les cas nécessitant une intervention ;
+- les contrôles Operations et le moteur d'incidents pour les blocages opérationnels ;
+- Stripe et le ledger canonique pour les mutations financières existantes ;
+- les clients Next.js et Expo existants.
+
+Ne pas créer une deuxième queue, un deuxième ledger, une deuxième autorité d'identité ou une deuxième mémoire utilisateur.
+
+## Limite importante à résoudre
+
+`lib/durable-orchestration-engine.ts` définit une machine d'état utile et déterministe. Sa documentation indique cependant que la certification actuelle utilise des adaptateurs Supabase factices en mémoire. Ce n'est pas encore une preuve d'un adaptateur de persistance Supabase de production pour les workflows génériques.
+
+Le worker durable existant est actuellement spécialisé sur la réconciliation financière et la livraison d'alertes critiques. Il ne faut pas lui ajouter des tâches arbitraires sans registre de handlers explicites, autorisations, quotas et limites de ressources.
+
+## Architecture cible
+
+### 1. Mission Engine
+
+Une mission utilisateur est distincte d'une réservation de prestation et d'une transaction financière.
+
+Champs conceptuels :
+- `mission_id`, `account_id`, `profile_id` ;
+- objectif et contraintes structurés ;
+- statut et version monotone ;
+- étapes et dépendances ;
+- outil(s) sélectionné(s) ;
+- niveau d'autorisation ;
+- références vers preuves, résultats et fichiers ;
+- timestamps, échéance éventuelle et clé d'idempotence.
+
+États visibles :
+- `draft`
+- `waiting_for_input`
+- `waiting_for_approval`
+- `queued`
+- `in_progress`
+- `verification`
+- `completed`
+- `partial`
+- `blocked`
+- `failed`
+- `cancelled`
+
+Une mission n'est `completed` qu'après vérification explicite. Une réponse du modèle ne constitue jamais une preuve.
+
+### 2. Séparation des responsabilités
+
+- Le LLM comprend, reformule et propose ; il ne possède pas la vérité métier.
+- Le Mission Engine conserve l'état, les dépendances et les transitions.
+- Le Durable Jobs Engine exécute les tâches asynchrones avec ses garanties existantes.
+- Les handlers d'outils réalisent une action bornée et typée.
+- Le Trust / Permission layer décide si une action peut être préparée, soumise à confirmation ou exécutée dans une délégation préautorisée.
+- Le Verification Engine évalue les preuves et classe le résultat.
+- Les autorités Booking, Ledger, Settlement, Risk et KYC restent seules propriétaires de leurs données.
+
+### 3. Exécution et sécurité
+
+Chaque type de job doit avoir un handler explicitement enregistré. Pas de dispatch arbitraire depuis le contenu d'un prompt.
+
+Pour toute action :
+- authentifier le compte et vérifier l'appartenance de la mission ;
+- vérifier l'autorisation et le niveau de risque ;
+- vérifier les quotas et le budget de la mission ;
+- construire une clé d'idempotence stable ;
+- persister l'intention avant l'effet externe ;
+- exécuter avec lease et fencing ;
+- enregistrer une référence de résultat ;
+- vérifier l'effet avant de marquer la tâche terminée ;
+- passer en revue humaine si l'état externe est incertain.
+
+Les actions irréversibles, financières, administratives sensibles ou engageant juridiquement l'utilisateur exigent une confirmation explicite, sauf délégation future très précisément limitée et légalement permise.
+
+### 4. Outils et achat de 24 heures
+
+Le catalogue d'outils est une couche produit au-dessus des capacités réelles. Un outil n'est commercialisable que si son handler, ses permissions, sa vérification, son coût et son support sont définis.
+
+Règles d'accès :
+- achat ponctuel donnant accès pendant 24 heures à compter du paiement confirmé ;
+- aucun renouvellement automatique d'un achat ponctuel ;
+- expiration calculée et contrôlée côté serveur ;
+- quota / budget d'exécution clairement affiché avant paiement ;
+- échec ou état de paiement incertain : aucun accès accordé ;
+- résultats et documents déjà produits restent consultables selon la politique de conservation ;
+- si une mission est en cours à l'expiration, son état est conservé et les prochaines actions payantes sont bloquées jusqu'à nouvel accès ;
+- abonnement facultatif pour un accès continu aux outils inclus, avec limites transparentes.
+
+Ne pas fixer les prix avant mesure des coûts réels et tests de disposition à payer. Ne pas confondre 24 heures d'accès avec une exécution illimitée.
+
+### 5. Trois surfaces, une seule vérité
+
+- Web : Next.js existant.
+- Mobile : Expo / React Native existant.
+- Desktop : client natif à étudier après stabilisation des contrats partagés ; ne pas réécrire les deux clients existants.
+
+Les trois surfaces utilisent le même backend, les mêmes missions, les mêmes droits, les mêmes résultats et la même facturation. Une mission commencée sur mobile doit pouvoir être reprise sur web ou desktop.
+
+## Plan d'implémentation proposé
+
+### Phase A — Fondation persistante des missions
+1. Cartographier précisément les tables et RPC existantes de l'orchestrateur et des jobs.
+2. Implémenter un adaptateur Supabase transactionnel pour `KlyxOrchestrationStore`, ou adapter le contrat si la base possède déjà une autorité équivalente.
+3. Persister workflow, commandes idempotentes et événements de façon atomique.
+4. Relier les actions en attente au système durable de jobs existant via un outbox / mécanisme de reprise transactionnel ; éviter le crash entre persistance de l'action et enqueue.
+5. Ajouter des tests de concurrence, de reprise après crash, de double envoi, de version conflict et d'isolation entre comptes.
+
+### Phase B — Première expérience utilisateur verticale
+1. Ajouter une API de mission authentifiée et isolée par compte.
+2. Ajouter une vue centrale « Missions » dans l'expérience conversationnelle web.
+3. Montrer objectif, étapes, état, autorisations requises, résultat et preuve.
+4. Réutiliser les mêmes contrats API dans Expo.
+5. Tester une mission non sensible de recherche / comparaison avec résultat vérifiable avant d'ajouter des actions à risque.
+
+### Phase C — Outils et accès commercial
+1. Définir un registre typé des outils et handlers.
+2. Mesurer les coûts par mission et fixer les quotas.
+3. Ajouter le modèle d'entitlement 24 h et les contrôles côté serveur.
+4. Brancher Stripe en mode TEST uniquement au départ.
+5. Tester achat, expiration, remboursement, paiement inconnu, reprise de mission et accès aux anciens résultats.
+
+### Phase D — Vérification, mémoire et fiabilité
+1. Attacher des preuves typées aux étapes.
+2. Séparer « terminé », « partiel », « bloqué » et « non vérifié ».
+3. Réutiliser la mémoire existante uniquement selon les consentements existants ; ajouter l'export et la suppression vérifiables si manquants.
+4. Relier les échecs au Human Operations et au monitoring existants.
+5. Ajouter des tests de résilience et des alertes sans créer de seconde autorité opérationnelle.
+
+### Phase E — Desktop et extension de marché
+1. Extraire les contrats et la logique cliente réellement partagés.
+2. Évaluer Tauri pour Windows/macOS après stabilisation de l'API.
+3. Ajouter d'autres catégories d'outils seulement après validation de la demande et du taux de réussite.
+
+## Contrôles de coûts
+
+Le mode externe `zero` existant reste le défaut de développement et de CI. Le nouveau produit peut utiliser un mode `guarded` uniquement après configuration explicite :
+- fournisseur autorisé ;
+- plafond dur côté fournisseur confirmé ;
+- budget KLYX positif ;
+- quotas par utilisateur / mission ;
+- télémétrie de coût ;
+- fallback déterministe ou revue humaine.
+
+Le fait que le budget de construction ne soit plus strictement nul n'autorise ni activation automatique de services payants, ni migration de plan, ni dépense API non plafonnée.
+
+## Critères d'acceptation de la première livraison
+
+- Une mission appartient à un seul compte et ne peut pas être lue ou modifiée par un autre.
+- Une mission survit à la fermeture du navigateur, au redémarrage du worker et au changement de modèle.
+- Les commandes répétées avec la même clé et le même contenu ne créent pas de doublon.
+- La même clé avec un contenu différent échoue de façon explicite.
+- Un worker expiré ne peut pas finaliser une action après perte de son lease.
+- Une action externe ne peut pas être déclarée réussie sans reçu / preuve attendu.
+- Les actions à risque attendent une autorisation explicite.
+- Le résultat est identique et consultable depuis web et mobile.
+- Les tests existants de réservation, paiement, ledger, KYC et settlement restent verts.
+- Aucun provider payant ni Stripe LIVE n'est activé par cette évolution.
+
+## Hors périmètre de cette fondation
+
+- Remplacer le marketplace actuel.
+- Supprimer les rôles DEMANDER / GAGNER existants.
+- Construire immédiatement un agent universel autonome.
+- Activer Stripe LIVE ou un fournisseur payant.
+- Réécrire Next.js ou Expo.
+- Lancer toutes les catégories d'outils simultanément.
