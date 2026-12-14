@@ -198,12 +198,20 @@ async function loadCanonicalAction(
   }
 
   const currentJob = jobScope as JobScopeRow | null;
+  const currentPayload = recordObject(currentJob?.payload);
+  const currentPayloadKeys = currentPayload
+    ? Object.keys(currentPayload).sort()
+    : [];
 
   if (
     !currentJob ||
     currentJob.job_type !== JOB_TYPE ||
     currentJob.status !== "running" ||
-    !currentJob.account_id
+    !currentJob.account_id ||
+    !currentPayload ||
+    currentPayloadKeys.join(",") !== "action_id,workflow_id" ||
+    currentPayload.action_id !== actionId ||
+    currentPayload.workflow_id !== workflowId
   ) {
     throw new WorkflowActionWorkerFailure(
       "KLYX_WORKFLOW_ACTION_JOB_SCOPE_INVALID",
@@ -481,6 +489,8 @@ async function processClaimedAction(input: {
           false
         );
       }
+
+      resultPersisted = true;
 
       await completeKlyxDurableJob({
         jobId: input.job.jobId,
