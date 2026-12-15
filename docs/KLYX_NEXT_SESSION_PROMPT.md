@@ -47,15 +47,29 @@ Le LLM n'est pas une autorité métier. Chaque capacité doit avoir un contrat t
 - N'efface aucune table et n'applique aucune migration en production sans autorisation explicite.
 - La valeur Auth technique `account_type: "client"` est temporairement conservée pour compatibilité du schéma ; elle ne doit pas déterminer les capacités métier.
 
+## État du registre de capacités
+
+Le registre `lib/brain/capabilities/registry.ts` existe et est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`.
+
+Deux capacités seulement sont activées :
+- `mission.workflow.create_or_resume`
+- `mission.workflow.find_latest_active`
+
+Les capacités de recherche web, comparaison, rédaction de documents, publication et paiement sont référencées comme planifiées et restent non exécutables. Le dispatcher générique, les artefacts vérifiés, les budgets et les entitlements ne sont pas livrés.
+
+Le contexte mémoire du moteur personnel n'est pas encore universalisé. `client-memory-context` reste lié aux données historiques client/service. Utiliser une couche séparée, neutre, par profil et activée explicitement avant tout raccordement.
+
 ## Prochaine séquence
 
-1. Faire passer tests, TypeScript, build et certifications UI sur la nouvelle entrée publique et l'inscription universelle.
-2. Auditer l'architecture actuelle du cerveau : intent router, conversation, mémoire, contexte compte/profil et workflows.
-3. Définir le contrat de mission universel et le registre de capacités typées.
-4. Brancher une première capacité non sensible et générique sur `ops_durable_jobs`, avec artifact, vérification, idempotence et contrôle économique.
-5. Ajouter les entitlements au niveau du compte principal, puis la parité mobile et le client desktop.
+1. Vérifier le HEAD et terminer tests, TypeScript, build et certifications CI ; traiter chaque échec réel.
+2. Ajouter le contrat structuré de mission universelle : objectif, contraintes, étapes typées, dépendances et validation stricte des identifiants de capacité.
+3. Implémenter le dispatcher générique sur `ops_durable_jobs` existant, avec idempotence, leases/fencing, retries, DLQ et journalisation.
+4. Construire la mémoire universelle par profil, limitée aux préférences autorisées, avec usage explicite et journal d'accès.
+5. Livrer la recherche web en lecture seule avec sources, artefacts et preuve de vérification.
+6. Ajouter entitlements, quotas et budgets au compte principal après mesure des coûts.
+7. Assurer la reprise web/mobile, puis concevoir desktop.
 
-Ne construis pas la recherche de prestataires comme prochain chantier.
+Ne construis pas la recherche de prestataires comme prochaine fonctionnalité isolée.
 
 ## Commandes de validation Windows
 

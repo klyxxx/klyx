@@ -47,6 +47,8 @@ Ce retrait ne signifie pas la suppression immédiate du code, des tables, des pr
 
 La branche contient également la première tranche de missions personnelles déjà présente dans la PR #1003 : intent `personal_task`, mode workflow `personal`, persistance du workflow et garde de clôture exigeant une preuve serveur. Cette tranche n'est pas encore un moteur universel complet.
 
+Le registre typé des capacités a été ajouté dans `lib/brain/capabilities/registry.ts`. Seules deux capacités de persistance de workflow sont actives : `mission.workflow.create_or_resume` et `mission.workflow.find_latest_active`. L'orchestrateur les utilise via `lib/brain/orchestrator/assistant-workflow.ts`.
+
 ## 4. Fondations à conserver
 
 Réutiliser les autorités existantes :
@@ -64,7 +66,17 @@ Ne pas créer une deuxième queue, un deuxième ledger, une deuxième identité 
 
 La recherche de prestataires spécifique à la mission personnelle n'est pas le prochain chantier. Une tranche de code provider-search a été brièvement ajoutée sur la branche puis annulée par un commit de revert ; ne pas la réintroduire par défaut.
 
-Le prochain cœur fonctionnel est l'orchestrateur universel et son registre de capacités typées, pas un handler marketplace dédié.
+Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un exécuteur universel.
+
+- Les capacités actives sont limitées à la création/reprise et à la lecture des workflows existants.
+- Recherche web, ouverture de sources, comparaison, brouillons de documents, publication externe et paiement sont catalogués comme `planned`, sans handler et non exécutables.
+- Les identifiants inconnus, capacités planifiées, identités compte/profil manquantes, scopes manquants et confirmations requises échouent de manière fermée.
+- Les opérations de workflow continuent d'utiliser le repository RPC Supabase existant. Aucun dispatcher générique sur `ops_durable_jobs` n'est encore livré.
+- L'artefact générique et les reçus de vérification des recherches/documents ne sont pas encore implémentés.
+- Les entitlements, quotas et plafonds budgétaires ne sont pas encore intégrés au registre.
+- Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
+
+Le prochain cœur fonctionnel est le contrat de plan de mission universel et son exécution typée, pas un handler marketplace dédié.
 
 ## 6. Modèle économique cible — non encore livré
 
@@ -102,13 +114,14 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 
 ## 9. Prochaine séquence
 
-1. Vérifier les tests, TypeScript, build et certifications UI sur le HEAD exact de la branche après la nouvelle entrée publique et l'inscription universelle.
-2. Auditer le cerveau existant : routeur d'intentions, mémoire, conversation, contexte compte/profil, workflows et durable jobs.
-3. Définir le contrat de mission universel et le registre de capacités typées.
-4. Brancher une première capacité non sensible et générique sur `ops_durable_jobs`, avec artifact, vérification, idempotence et contrôle économique.
-5. Implémenter les entitlements au niveau du compte principal.
-6. Ajouter reprise et parité mobile ; préparer ensuite desktop.
-7. Réintégrer les outils historiques uniquement lorsqu'ils sont appelés par l'assistant.
+1. Terminer les certifications CI sur le HEAD exact, corriger tout échec et ne pas déclarer la branche prête avant le verdict complet.
+2. Ajouter un contrat structuré de mission (objectif, contraintes, étapes, dépendances) et un validateur strict qui n'accepte que des identifiants présents dans le registre.
+3. Créer le dispatcher générique sur `ops_durable_jobs`, sans nouvelle file, avec handlers typés, idempotence, leases/fencing, retries et DLQ.
+4. Construire une mémoire universelle neutre, par profil, explicitement activée à la demande et journalisant les champs utilisés.
+5. Livrer une première capacité de recherche web en lecture seule, avec sources, artefacts contrôlés et vérification indépendante.
+6. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
+7. Ajouter reprise/parité mobile ; préparer ensuite desktop.
+8. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
 
 ## 10. Validation Windows
 

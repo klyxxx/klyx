@@ -10,7 +10,7 @@
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headShaBeforeDocumentationCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6",
+    "headShaBeforeDocumentationCommit": "757ebd4803ce69f5e242add4ed667d145a8fc5d0",
     "merged": false
   },
   "product": {
@@ -65,12 +65,14 @@
     "signup": "universal account without visible marketplace role selector",
     "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
     "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
-    "genericCapabilityRegistry": "not yet implemented",
-    "genericDurableCapabilityHandler": "not yet implemented",
-    "artifactPersistenceAndVerification": "generic artifact pipeline not yet implemented",
+    "genericCapabilityRegistry": "Implemented in lib/brain/capabilities/registry.ts. Only mission.workflow.create_or_resume and mission.workflow.find_latest_active are enabled; all research, comparison, document, publishing and payment capabilities are planned and fail closed.",
+    "genericDurableCapabilityHandler": "Not implemented. ops_durable_jobs remains the only durable-job authority and will be reused.",
+    "artifactPersistenceAndVerification": "Workflow snapshot verification exists for workflow capabilities. Generic research/document artifacts and independent external evidence pipeline are not implemented.",
     "mobileMissionParity": "pending",
     "desktopClient": "pending",
-    "productionMigrationsApplied": false
+    "productionMigrationsApplied": false,
+    "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
+    "universalMemory": "Not integrated into personal missions. user_preferences is a profile-scoped server-only store; existing client-memory-context also reads client-specific memory and must not be used by universal missions without a neutral consent-aware adapter."
   },
   "branchHistory": {
     "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
@@ -78,7 +80,11 @@
     "providerSearchMergeCommit": "933cc0d16d9aac2f0497c57848512a1902488cae",
     "providerSearchRevertCommit": "b05fcc412b7f5f638e797a8fd1de1e50e0734603",
     "publicHomeJsxFixCommit": "ec27e3188c162e982b7365a24d9b5abd6034f062",
-    "signupUniversalCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6"
+    "signupUniversalCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6",
+    "capabilityRegistryCommit": "43bfa08c4c9163cace12fe033d7a0758930269f6",
+    "workflowCapabilityBindingCommit": "2f7f7915bac9513064f255bcd336079e5cb532dc",
+    "capabilityRegistryTestsCommit": "7cc3792380620024b8eb34ce821a1ca9bb860d83",
+    "principalBillingCopyCommit": "757ebd4803ce69f5e242add4ed667d145a8fc5d0"
   },
   "safety": {
     "llmIsBusinessAuthority": false,
@@ -99,10 +105,12 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Check current branch HEAD and CI, run unit/integration tests, TypeScript, production build and E2E/UX certification for the universal public landing and signup changes.",
-    "followingTask": "Audit intent routing, conversation, memory, principal-account/profile context, Supabase workflow repository and durable jobs; then define a typed universal capability registry.",
+    "task": "Complete all CI certifications on the exact current branch HEAD after the public-account cleanup and typed capability registry; fix any failures before progressing.",
+    "followingTask": "Add a structured universal mission-plan contract and fail-closed validator, then implement a generic typed job dispatcher on the existing ops_durable_jobs authority. Build a consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions.",
     "doNot": [
-      "Do not build personal_provider_search as next feature.",
+      "Do not build personal_provider_search as the next feature.",
+      "Do not dispatch arbitrary handler names or executable code from model output.",
+      "Do not treat planned capabilities as executable before handlers, permissions, cost controls and verification exist.",
       "Do not delete legacy data or migrations before a full consumer audit.",
       "Do not apply production migrations or deploy production.",
       "Do not activate Stripe LIVE or unapproved paid providers."

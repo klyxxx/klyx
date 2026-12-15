@@ -41,7 +41,7 @@ The assistant may still use provider search, booking, or payment capabilities wh
 |---|---|
 | Identity and profiles | Supabase Auth, accounts and profiles |
 | Conversation | Existing brain conversation/message services |
-| Memory/preferences | Existing consent-aware memory and preference services |
+| Memory/preferences | `user_preferences` and existing consent-aware memory services; the current richer context loader remains client/service-specific and is not yet suitable for universal personal missions |
 | Mission/workflow state | `klyx_workflows`, `klyx_workflow_steps`, `klyx_workflow_events` |
 | Durable execution | `ops_durable_jobs` |
 | Operational event/audit | `ops_events`, Human Operations, incident engine |
@@ -76,6 +76,8 @@ Suggested user-facing states:
 
 Do not create a second mission table until an audit demonstrates that the existing workflow schema cannot safely represent the contract. Extend the existing workflow authority or add a clearly justified versioned extension.
 
+The current personal-mission workflow remains a partial foundation. It persists and resumes intent, comprehension and plans, but it does not yet represent a generic ordered capability plan with typed per-step inputs and outputs.
+
 ## 5. Capability registry
 
 A capability is a typed, bounded operation the assistant can select. It is not arbitrary code and not necessarily a marketplace service.
@@ -94,7 +96,25 @@ Every capability registration must define:
 
 The model can suggest a capability ID, but the server validates the registry entry and all parameters. Unknown IDs, missing handlers, unauthorized scopes, expired entitlements and exceeded budgets fail closed.
 
+### Current implementation boundary
+
+The typed catalogue is implemented in `lib/brain/capabilities/registry.ts` and wired into `lib/brain/orchestrator/assistant-workflow.ts`.
+
+Currently enabled:
+- `mission.workflow.create_or_resume` → fixed handler `workflow.repository.create_or_resume`;
+- `mission.workflow.find_latest_active` → fixed handler `workflow.repository.find_latest_active`.
+
+Currently planned and non-executable:
+- web search/open and result comparison;
+- document drafting;
+- external content publication;
+- financial payment execution.
+
+Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. Fine-grained scopes, generic job dispatch, provider-cost enforcement, entitlement/quota checks and generic artifact verification are not yet integrated. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
+
 ## 6. Execution pipeline
+
+Implementation status: the workflow repository is connected through the fixed capability handlers above. A generic `ops_durable_jobs` capability dispatcher, result-artifact pipeline and external evidence verifier are still future work. Reuse the existing durable-job authority; do not create another queue.
 
 1. Persist the planned action before enqueue.
 2. Bind it to principal account, profile, mission version and stable idempotency key.
@@ -149,12 +169,15 @@ UX direction:
 - Make principal account/profile context explicit at every boundary.
 - Separate model planning from deterministic business decisions.
 - Add typed objective/constraint contracts and structured clarification.
+- Current partial delivery: fixed workflow repository operations are now bound through the typed capability registry. Universal memory access remains to be implemented.
 
 ### C. Universal capability/execution substrate
-- Define the registry contract and server-side allowlist.
-- Connect typed capability actions to `ops_durable_jobs`.
-- Add generic artifact storage and verification receipts.
-- Test idempotency, replay, stale worker fencing, account isolation, retries and human review.
+- [x] Define the initial registry contract and server-side handler allowlist.
+- [x] Bind workflow create/resume and active-workflow lookup through fixed handlers.
+- [ ] Define and validate a structured ordered mission plan with typed capability inputs and dependencies.
+- [ ] Connect generic capability actions to the existing `ops_durable_jobs` queue.
+- [ ] Add generic artifact storage and independent verification receipts.
+- [ ] Test idempotency, replay, stale worker fencing, account isolation, retries and human review.
 
 ### D. Economic control plane
 - Account-level plans and entitlements, shared across profiles.
