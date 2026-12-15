@@ -256,7 +256,7 @@ export async function executePersonalProviderSearch(
     query,
     providers,
     resultCount: providers.length,
-    exactCount: Math.min(searchResult.exactCount, providers.length),
+    exactCount: Math.max(0, searchResult.exactCount),
     totalCandidates: Math.max(0, searchResult.totalCandidates),
     showingAlternatives: searchResult.showingAlternatives,
   };
