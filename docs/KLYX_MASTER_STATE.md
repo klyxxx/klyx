@@ -48,7 +48,7 @@ Ce retrait ne signifie pas la suppression immédiate du code, des tables, des pr
 
 La branche contient également la première tranche de missions personnelles déjà présente dans la PR #1003 : intent `personal_task`, mode workflow `personal`, persistance du workflow et garde de clôture exigeant une preuve serveur. Cette tranche n'est pas encore un moteur universel complet.
 
-Le registre typé des capacités a été ajouté dans `lib/brain/capabilities/registry.ts`. Seules deux capacités de persistance de workflow sont actives : `mission.workflow.create_or_resume` et `mission.workflow.find_latest_active`. L'orchestrateur les utilise via `lib/brain/orchestrator/assistant-workflow.ts`.
+Le registre typé des capacités a été ajouté dans `lib/brain/capabilities/registry.ts`. Seules deux capacités de workflow sont actives : `mission.workflow.create_or_resume` et `mission.workflow.find_latest_active`. L'orchestrateur les utilise via `lib/brain/orchestrator/assistant-workflow.ts`. La capacité de lecture `mission.workflow.find_latest_active` possède aussi le premier worker durable versionné.
 
 ## 4. Fondations à conserver
 
@@ -72,12 +72,15 @@ Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un ex
 - Les capacités actives sont limitées à la création/reprise et à la lecture des workflows existants.
 - Recherche web, ouverture de sources, comparaison, brouillons de documents, publication externe et paiement sont catalogués comme `planned`, sans handler et non exécutables.
 - Les identifiants inconnus, capacités planifiées, identités compte/profil manquantes, scopes manquants et confirmations requises échouent de manière fermée.
-- Les opérations de workflow continuent d'utiliser le repository RPC Supabase existant. Aucun dispatcher générique sur `ops_durable_jobs` n'est encore livré.
+- La persistance des plans v1 passe par `klyx_workflow_steps`, sans deuxième table de mission. `lib/brain/orchestrator/mission-plan-runtime.ts` valide, empreinte et persiste le plan dans l'étape `plan` du workflow personnel.
+- `klyx_workflow_actions` conserve l'action durable par étape. Le RPC `klyx_enqueue_mission_capability_job` persiste l'action puis appelle `klyx_enqueue_durable_job` dans la même transaction SQL.
+- `lib/mission-runtime-worker-server.ts` consomme le type `mission_capability_execution` via `ops_durable_jobs`, avec les leases, l'idempotence, les retries et la DLQ existants. Le worker revalide compte, profil, version du workflow, empreinte du plan et allowlist du handler.
+- Le seul handler durable actuellement activé est `mission.workflow.find_latest_active.v1`, lecture seule. Recherche web, documents, comparaison, publication, paiement et même la création/reprise de workflow ne disposent pas encore d'un worker durable et restent non dispatchables.
 - L'artefact générique et les reçus de vérification des recherches/documents ne sont pas encore implémentés.
 - Les entitlements, quotas et plafonds budgétaires ne sont pas encore intégrés au registre.
 - Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
 
-Le prochain cœur fonctionnel est le dispatcher typé sur `ops_durable_jobs`, pas un handler marketplace dédié.
+La prochaine étape est l'intégration de cette fondation au flux conversationnel, puis la mémoire universelle consent-aware et une capacité de recherche web en lecture seule avec sources vérifiées.
 
 ### Contrat de plan de mission v1 — livré
 
@@ -86,7 +89,9 @@ Le prochain cœur fonctionnel est le dispatcher typé sur `ops_durable_jobs`, pa
 - Chaque capacité possède une liste typée de champs d'entrée et de sortie dans le registre ; les étapes ne transportent que des références vers l'objectif, une contrainte ou une sortie précédente.
 - Les dépendances doivent respecter l'ordre topologique et les références de sortie doivent correspondre au schéma déclaré de la capacité source.
 - Les identifiants de capacité inconnus, les champs supplémentaires (identité, handler, permissions, confirmation ou budget), les types incompatibles et les capacités planifiées sont refusés au préflight d'exécution.
-- Le validateur produit uniquement un contrat de proposition immuable. Il ne persiste pas le plan, n'accorde aucun droit et ne lance aucun job. Le dispatcher durable générique reste à construire.
+- Le validateur produit un contrat de proposition immuable. `persistKlyxMissionPlan` le stocke ensuite dans l'autorité de workflow existante. `enqueueKlyxMissionCapabilityStep` n'autorise que les capacités possédant un worker enregistré et appelle le RPC atomique de persistance d'action/enqueue.
+- Le premier worker produit un instantané de workflow, un résultat empreinté et un reçu `workflow_snapshot`. Il ne réalise aucune action externe et ne peut pas fermer une mission.
+- Le scheduler `ops_mission_runtime_scheduler` est distinct du scheduler financier, désactivé par défaut et utilise `klyx_mission_scheduler_token` dans Supabase Vault. La migration n'est pas appliquée en production et aucun secret n'a été configuré.
 
 ## 6. Modèle économique cible — non encore livré
 
@@ -132,14 +137,13 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 
 ## 9. Prochaine séquence
 
-1. Terminer les certifications CI sur le HEAD exact, corriger tout échec et ne pas déclarer la branche prête avant le verdict complet.
-2. Ajouter un contrat structuré de mission (objectif, contraintes, étapes, dépendances) et un validateur strict qui n'accepte que des identifiants présents dans le registre.
-3. Créer le dispatcher générique sur `ops_durable_jobs`, sans nouvelle file, avec handlers typés, idempotence, leases/fencing, retries et DLQ.
-4. Construire une mémoire universelle neutre, par profil, explicitement activée à la demande et journalisant les champs utilisés.
-5. Livrer une première capacité de recherche web en lecture seule, avec sources, artefacts contrôlés et vérification indépendante.
-6. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
-7. Ajouter reprise/parité mobile ; préparer ensuite desktop.
-8. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
+1. Terminer les certifications CI sur le HEAD exact du nouveau dispatcher ; corriger tout échec et ne pas déclarer la branche prête avant le verdict complet.
+2. Construire une mémoire universelle neutre, par profil, explicitement activée à la demande et journalisant les champs utilisés.
+3. Ajouter le worker de recherche web en lecture seule, avec sources, artefacts contrôlés, coûts mesurés et vérification indépendante ; ne pas réactiver de recherche de prestataires marketplace.
+4. Étendre le dispatcher par capacités, une par une, seulement après handler typé, permissions, coût, confirmation et preuve de résultat.
+5. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
+6. Ajouter reprise/parité mobile ; préparer ensuite desktop.
+7. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
 
 ## 10. Validation Windows
 

@@ -8,6 +8,8 @@ export type KlyxCapabilityEffect =
 
 export type KlyxCapabilityValueType = "text" | "reference" | "reference_list" | "structured";
 
+export type KlyxDurableWorkerKey = "mission.workflow.find_latest_active.v1";
+
 export type KlyxCapabilityHandlerKey =
   | "workflow.repository.create_or_resume"
   | "workflow.repository.find_latest_active";
@@ -18,6 +20,7 @@ export type KlyxCapabilityDefinition = {
   domain: "mission" | "research" | "documents" | "external" | "finance";
   availability: "enabled" | "planned" | "disabled";
   handlerKey: KlyxCapabilityHandlerKey | null;
+  durableWorkerKey: KlyxDurableWorkerKey | null;
   inputSchema: Readonly<Record<string, KlyxCapabilityValueType>>;
   outputSchema: Readonly<Record<string, KlyxCapabilityValueType>>;
   effect: KlyxCapabilityEffect;
@@ -53,6 +56,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "mission",
     availability: "enabled",
     handlerKey: "workflow.repository.create_or_resume",
+    durableWorkerKey: null,
     inputSchema: {},
     outputSchema: { workflowSnapshot: "structured" },
     effect: "reversible_write",
@@ -70,6 +74,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "mission",
     availability: "enabled",
     handlerKey: "workflow.repository.find_latest_active",
+    durableWorkerKey: "mission.workflow.find_latest_active.v1",
     inputSchema: {},
     outputSchema: { workflowSnapshot: "structured" },
     effect: "read_only",
@@ -87,6 +92,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { query: "text" },
     outputSchema: { sources: "reference_list" },
     effect: "read_only",
@@ -104,6 +110,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { sourceRef: "reference" },
     outputSchema: { source: "reference" },
     effect: "read_only",
@@ -121,6 +128,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { sourceRefs: "reference_list", criteria: "text" },
     outputSchema: { comparison: "structured" },
     effect: "reversible_write",
@@ -138,6 +146,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "documents",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { brief: "text", sourceRefs: "reference_list" },
     outputSchema: { draftRef: "reference" },
     effect: "reversible_write",
@@ -155,6 +164,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "external",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { draftRef: "reference", destination: "text" },
     outputSchema: { publicationReceipt: "reference" },
     effect: "irreversible",
@@ -172,6 +182,7 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "finance",
     availability: "planned",
     handlerKey: null,
+    durableWorkerKey: null,
     inputSchema: { paymentIntentRef: "reference" },
     outputSchema: { ledgerReceipt: "reference" },
     effect: "irreversible",

@@ -266,6 +266,28 @@ function sourceValueType(
   return capabilityByStep.get(source.stepId)?.outputSchema[source.outputKey] ?? null;
 }
 
+
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalValue);
+  }
+
+  if (isPlainRecord(value)) {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, canonicalValue(value[key])])
+    );
+  }
+
+  return value;
+}
+
+/** Stable JSON representation used for mission-plan fingerprints and replay checks. */
+export function canonicalizeKlyxMissionPlan(plan: KlyxMissionPlan): string {
+  return JSON.stringify(canonicalValue(plan));
+}
+
 /**
  * Parses a model-proposed plan into a bounded, immutable, typed contract.
  * It does not authorize or execute capabilities. Identity, permissions,

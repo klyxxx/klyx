@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertKlyxMissionPlanCapabilitiesEnabled,
+  canonicalizeKlyxMissionPlan,
   validateKlyxMissionPlan,
 } from "../../lib/brain/orchestrator/mission-plan";
 
@@ -262,4 +263,39 @@ describe("KLYX universal mission plan contract", () => {
       validateKlyxMissionPlan({ ...searchPlan, steps: [] })
     ).toThrow("KLYX_MISSION_PLAN_STEPS_INVALID");
   });
+  it("creates a stable fingerprint input regardless of object key insertion order", () => {
+    const first = validateKlyxMissionPlan({
+      schemaVersion: 1,
+      objective: "Reprendre la mission active.",
+      constraints: [],
+      steps: [
+        {
+          id: "read_workflow",
+          capabilityId: "mission.workflow.find_latest_active",
+          dependsOn: [],
+          inputBindings: [],
+          expectedOutcome: "Lire le résumé du workflow actif.",
+        },
+      ],
+    });
+    const second = validateKlyxMissionPlan({
+      steps: [
+        {
+          expectedOutcome: "Lire le résumé du workflow actif.",
+          inputBindings: [],
+          dependsOn: [],
+          capabilityId: "mission.workflow.find_latest_active",
+          id: "read_workflow",
+        },
+      ],
+      constraints: [],
+      objective: "Reprendre la mission active.",
+      schemaVersion: 1,
+    });
+
+    expect(canonicalizeKlyxMissionPlan(first)).toBe(
+      canonicalizeKlyxMissionPlan(second)
+    );
+  });
+
 });

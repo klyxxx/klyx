@@ -131,4 +131,29 @@ describe("KLYX universal capability registry", () => {
       }
     }
   });
+  it("exposes only the explicitly implemented read-only durable worker", () => {
+    const durable = listKlyxCapabilities()
+      .filter((capability) => capability.durableWorkerKey !== null)
+      .map((capability) => capability.id);
+
+    expect(durable).toEqual(["mission.workflow.find_latest_active"]);
+    expect(
+      KLYX_CAPABILITY_REGISTRY["mission.workflow.find_latest_active"]
+        .durableWorkerKey
+    ).toBe("mission.workflow.find_latest_active.v1");
+    expect(
+      KLYX_CAPABILITY_REGISTRY["mission.workflow.find_latest_active"].effect
+    ).toBe("read_only");
+    expect(
+      KLYX_CAPABILITY_REGISTRY["mission.workflow.find_latest_active"]
+        .requiresConfirmation
+    ).toBe(false);
+
+    for (const capability of listKlyxCapabilities()) {
+      if (capability.id !== "mission.workflow.find_latest_active") {
+        expect(capability.durableWorkerKey).toBeNull();
+      }
+    }
+  });
+
 });

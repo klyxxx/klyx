@@ -70,8 +70,8 @@
     "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
     "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
     "genericCapabilityRegistry": "Implemented in lib/brain/capabilities/registry.ts. Only mission.workflow.create_or_resume and mission.workflow.find_latest_active are enabled; all research, comparison, document, publishing and payment capabilities are planned and fail closed.",
-    "genericMissionPlanContract": "Implemented in lib/brain/orchestrator/mission-plan.ts as a pure v1 validator with typed capability input/output value contracts, bounded fields, topological dependencies and fail-closed execution preflight. It creates no authority, persistence or jobs.",
-    "genericDurableCapabilityHandler": "Not implemented. ops_durable_jobs remains the only durable-job authority and will be reused.",
+    "genericMissionPlanContract": "Implemented in lib/brain/orchestrator/mission-plan.ts with bounded v1 schema, typed source/target references and canonical SHA-256 fingerprint input. Persisted in the existing klyx_workflow_steps authority by klyx_persist_universal_mission_plan; no second mission table.",
+    "genericDurableCapabilityHandler": "First durable slice implemented: mission.workflow.find_latest_active.v1 only. Server persists a workflow action then enqueues the canonical mission_capability_execution job in the same SQL transaction; lib/mission-runtime-worker-server.ts validates account/profile/workflow version and plan fingerprint, stores a workflow_snapshot result receipt, and acknowledges via ops_durable_jobs. Other capabilities remain non-dispatchable.",
     "artifactPersistenceAndVerification": "Workflow snapshot verification exists for workflow capabilities. Generic research/document artifacts and independent external evidence pipeline are not implemented.",
     "mobileMissionParity": "pending",
     "desktopClient": "pending",
@@ -79,7 +79,9 @@
     "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
     "universalMemory": "Not integrated into personal missions. user_preferences is a profile-scoped server-only store; existing client-memory-context also reads client-specific memory and must not be used by universal missions without a neutral consent-aware adapter.",
     "activeProductLanguage": "fr-only",
-    "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization."
+    "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
+    "missionWorkerScheduler": "Separate ops_mission_runtime_scheduler and POST /api/ops/mission-runtime-tick route added. Scheduler disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. Migration is proposed in PR only and is not applied in production.",
+    "missionPlanPersistence": "Versioned plan stored on the existing klyx_workflow_steps plan record; execution action stored in klyx_workflow_actions. No additional mission plan table."
   },
   "branchHistory": {
     "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
@@ -112,8 +114,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Implement a generic typed capability dispatcher on the existing ops_durable_jobs authority. Persist a plan step before enqueue, bind it to account/profile/mission version and idempotency key, and require server authorization plus verification receipts.",
-    "followingTask": "Build a consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions; then integrate read-only web research with source evidence and measured cost controls.",
+    "task": "Complete CI certifications for the durable mission dispatcher on the exact current branch HEAD. Fix any failing tests before advancing.",
+    "followingTask": "Build the consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions; then add a read-only web research worker with source evidence and measured cost controls.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",

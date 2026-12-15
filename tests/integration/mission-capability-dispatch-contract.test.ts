@@ -1,0 +1,188 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+function read(path: string): string {
+  return readFileSync(join(process.cwd(), path), "utf8").replace(/\r\n/g, "\n");
+}
+
+const migration = read(
+  "supabase/migrations/20261215100000_klyx_mission_capability_dispatcher.sql"
+);
+const runtime = read("lib/brain/orchestrator/mission-plan-runtime.ts");
+const worker = read("lib/mission-runtime-worker-server.ts");
+const route = read("app/api/ops/mission-runtime-tick/route.ts");
+const registry = read("lib/brain/capabilities/registry.ts");
+const durableJobs = read("lib/durable-jobs-server.ts");
+
+describe("KLYX universal mission capability dispatcher", () => {
+  it("persists plans and actions in the existing workflow authority", () => {
+    expect(migration).toContain(
+      "create or replace function public.klyx_persist_universal_mission_plan"
+    );
+    expect(migration).toContain(
+      "insert into public.klyx_workflow_steps"
+    );
+    expect(migration).toContain(
+      "insert into public.klyx_workflow_events"
+    );
+    expect(migration).toContain(
+      "create or replace function public.klyx_enqueue_mission_capability_job"
+    );
+    expect(migration).toContain(
+      "insert into public.klyx_workflow_actions"
+    );
+    expect(migration).not.toContain(
+      "create table if not exists public.klyx_mission_plans"
+    );
+    expect(migration).not.toContain(
+      "create table if not exists public.ops_mission_jobs"
+    );
+  });
+
+  it("persists the action before atomically enqueueing the canonical durable job", () => {
+    const start = migration.indexOf(
+      "create or replace function public.klyx_enqueue_mission_capability_job"
+    );
+    const end = migration.indexOf(
+      "alter function public.klyx_enqueue_mission_capability_job",
+      start
+    );
+    const functionBody = migration.slice(start, end);
+
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(functionBody.indexOf("insert into public.klyx_workflow_actions")).toBeLessThan(
+      functionBody.indexOf("public.klyx_enqueue_durable_job")
+    );
+    expect(functionBody).toContain(
+      "on conflict (workflow_id, idempotency_key) do nothing"
+    );
+    expect(functionBody).toContain(
+      "p_job_type => 'mission_capability_execution'"
+    );
+    expect(functionBody).toContain(
+      "p_payload => jsonb_build_object('workflowActionId', v_action_id)"
+    );
+    expect(functionBody).toContain(
+      "p_failure_domain_key => p_workflow_id::text"
+    );
+  });
+
+  it("binds plan persistence and job enqueue to account, profile and workflow version", () => {
+    expect(migration).toContain("p_account_id");
+    expect(migration).toContain("p_profile_id");
+    expect(migration).toContain("p_expected_version");
+    expect(migration).toContain("p_expected_workflow_version");
+    expect(migration).toContain("KLYX_WORKFLOW_VERSION_CONFLICT");
+    expect(migration).toContain(
+      "KLYX_WORKFLOW_PROFILE_ACCOUNT_MISMATCH"
+    );
+    expect(runtime).toContain("canonicalizeKlyxMissionPlan");
+    expect(runtime).toContain("mission-capability:");
+    expect(runtime).toContain("klyx_persist_universal_mission_plan");
+    expect(runtime).toContain("klyx_enqueue_mission_capability_job");
+  });
+
+  it("keeps the durable worker allowlist limited to one read-only registered capability", () => {
+    expect(registry).toContain(
+      'durableWorkerKey: "mission.workflow.find_latest_active.v1"'
+    );
+    expect(registry).toContain(
+      'durableWorkerKey: null'
+    );
+    expect(migration).toContain(
+      "p_capability_id is distinct from 'mission.workflow.find_latest_active'"
+    );
+    expect(migration).toContain(
+      "p_capability_version is distinct from 1"
+    );
+    expect(worker).toContain(
+      'case "mission.workflow.find_latest_active.v1"'
+    );
+    expect(worker).toContain(
+      'definition.durableWorkerKey !== WORKER_KEY'
+    );
+    expect(worker).not.toContain("eval(");
+    expect(worker).not.toContain("new Function(");
+    expect(worker).not.toContain("import(");
+  });
+
+  it("uses the only durable queue with leases, retries, DLQ and server RPC boundaries", () => {
+    expect(worker).toContain("claimKlyxDurableJobs");
+    expect(worker).toContain("completeKlyxDurableJob");
+    expect(worker).toContain("failKlyxDurableJob");
+    expect(durableJobs).toContain('"klyx_claim_durable_jobs"');
+    expect(durableJobs).toContain('"klyx_complete_durable_job"');
+    expect(durableJobs).toContain('"klyx_fail_durable_job"');
+    expect(worker).toContain('from("ops_durable_jobs")');
+    expect(worker).toContain('from("klyx_workflow_actions")');
+    expect(worker).toContain('from("klyx_workflows")');
+    expect(worker).toContain('from("klyx_workflow_steps")');
+    expect(worker).not.toContain("stripe.");
+  });
+
+  it("persists a server-generated result fingerprint before acknowledging job success", () => {
+    expect(worker).toContain("resultFingerprint: outputFingerprint");
+    expect(worker).toContain("resultRef");
+    expect(worker).toContain('status: "executed"');
+    expect(worker).toContain("completeKlyxDurableJob");
+    expect(worker).toContain("KLYX_MISSION_WORKER_WORKFLOW_VERSION_CONFLICT");
+  });
+
+  it("keeps the mission scheduler disabled by default and stores the token only in Vault", () => {
+    expect(migration).toContain(
+      "create table if not exists public.ops_mission_runtime_scheduler"
+    );
+    expect(migration).toContain("enabled boolean not null default false");
+    expect(migration).toContain("'mission_runtime_tick',\n  false");
+    expect(migration).toContain("vault.decrypted_secrets");
+    expect(migration).toContain("klyx_mission_scheduler_token");
+    expect(migration).toContain("net.http_post");
+    expect(migration).toContain("'klyx-mission-runtime-tick'");
+    expect(migration).toContain("token_sha256");
+    expect(migration).not.toMatch(/Bearer\s+[A-Za-z0-9_-]{32,}/);
+  });
+
+  it("exposes only a POST-only bearer-hash protected internal worker route", () => {
+    expect(route).toContain("export async function POST");
+    expect(route).not.toContain("export async function GET");
+    expect(route).toContain("authorizeMissionRuntimeTick");
+    expect(worker).toContain("timingSafeEqual");
+    expect(worker).toContain("sha256(token)");
+    expect(worker).toContain("KLYX_MISSION_WORKER_DISABLED");
+  });
+
+  it("does not grant browser access or activate production work during migration", () => {
+    expect(migration).toContain(
+      "revoke all on function public.klyx_enqueue_mission_capability_job"
+    );
+    expect(migration).toContain(
+      "from public, anon, authenticated"
+    );
+    expect(migration).toContain("grant execute on function");
+    expect(migration).toContain("to service_role");
+    expect(migration).toContain("values (\n  'mission_runtime_tick',\n  false");
+    expect(migration).not.toContain("update public.ops_mission_runtime_scheduler");
+    expect(migration).not.toContain("stripe_live");
+  });
+  it("supports idempotent plan persistence replay at the already-advanced workflow version", () => {
+    const persistFunction = migration.slice(
+      migration.indexOf("create or replace function public.klyx_persist_universal_mission_plan"),
+      migration.indexOf("alter function public.klyx_persist_universal_mission_plan")
+    );
+
+    expect(persistFunction).toContain("if v_workflow.current_step = 'plan' then");
+    expect(persistFunction).toContain(
+      "v_workflow.version in (p_expected_version, p_expected_version + 1)"
+    );
+    expect(persistFunction).toContain(
+      "s.metadata->>'planFingerprint' = p_plan_fingerprint"
+    );
+    expect(persistFunction).toContain(
+      "raise exception 'KLYX_WORKFLOW_VERSION_CONFLICT'"
+    );
+  });
+
+});

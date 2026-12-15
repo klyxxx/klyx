@@ -79,14 +79,20 @@ Suggested user-facing states:
 
 Do not create a second mission table until an audit demonstrates that the existing workflow schema cannot safely represent the contract. Extend the existing workflow authority or add a clearly justified versioned extension.
 
-The current personal-mission workflow remains a partial foundation. It persists and resumes intent, comprehension and plans. A separate v1 proposal validator now represents ordered capability plans with typed source references, but it is not yet persisted or dispatched.
+The current personal-mission workflow remains a partial foundation. It persists and resumes intent and comprehension. The v1 plan is persisted as metadata on the existing `klyx_workflow_steps` plan record, with a SHA-256 fingerprint; no second mission table is introduced.
 
 
-### Versioned proposal contract — implemented, not dispatched
+### Versioned mission plan and durable dispatch — first slice implemented
 
-`lib/brain/orchestrator/mission-plan.ts` now validates the v1 ordered mission-plan shape. The capability registry declares named input/output value types (`text`, `reference`, `reference_list`, `structured`); step inputs are references to the objective, a declared constraint, or a declared output from a prior dependency, and the validator checks the source/target type match. The validator rejects unknown capabilities, undeclared input/output keys, type mismatches, non-topological dependencies and model-supplied authority fields.
+`lib/brain/orchestrator/mission-plan.ts` validates the v1 ordered mission-plan shape. The capability registry declares named input/output value types (`text`, `reference`, `reference_list`, `structured`); step inputs are references to the objective, a declared constraint, or a declared output from a prior dependency. The validator rejects unknown capabilities, undeclared input/output keys, type mismatches, non-topological dependencies and model-supplied authority fields. `canonicalizeKlyxMissionPlan` supplies stable JSON for SHA-256 fingerprints.
 
-This is a pure proposal validator only. It does not persist plans, grant permissions, authorize spend, or enqueue jobs. Planned capabilities remain non-executable. The generic typed dispatcher and independent result verification remain future work.
+`lib/brain/orchestrator/mission-plan-runtime.ts` persists the normalized plan by advancing the existing personal workflow into its `plan` step and writing the payload to `klyx_workflow_steps.metadata`. It then resolves a selected step against the persisted plan and registry. Unsupported capabilities, steps with unresolved dependencies/inputs, non-read-only effects and capabilities without an explicit durable worker are rejected.
+
+The new SQL RPC `klyx_enqueue_mission_capability_job` persists a server-authorized read-only action in `klyx_workflow_actions`, then calls the canonical `klyx_enqueue_durable_job` in the same SQL transaction. Queue payloads contain only the workflow-action reference. Account, profile, workflow version, plan step, fingerprint and idempotency key are bound in the action and queue scope.
+
+The first fixed worker is `mission.workflow.find_latest_active.v1` in `lib/mission-runtime-worker-server.ts`. It rechecks action/workflow/plan ownership and version, reads the latest active workflow, persists a fingerprinted `workflow_snapshot` result and acknowledges the job. At-least-once delivery, leases, retries and DLQ remain owned by `ops_durable_jobs`. No dynamic handler dispatch is allowed.
+
+The internal route is POST-only and bearer-hash authenticated. Its separate `ops_mission_runtime_scheduler` uses a Vault-only raw token and is disabled by default. The migration is proposed in this PR only; it has not been applied to production. This slice does not execute external research, provider search, document creation, publication or payments, and it does not close missions.
 
 ## 5. Capability registry
 
@@ -120,11 +126,11 @@ Currently planned and non-executable:
 - external content publication;
 - financial payment execution.
 
-Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. Fine-grained scopes, generic job dispatch, provider-cost enforcement, entitlement/quota checks and generic artifact verification are not yet integrated. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
+Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. Only `mission.workflow.find_latest_active` has a durable worker key, and that worker is strictly read-only. Fine-grained scope grants, provider-cost enforcement, entitlement/quota checks and generic external artifact verification are not yet integrated. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
 
 ## 6. Execution pipeline
 
-Implementation status: the workflow repository is connected through the fixed capability handlers above. A generic `ops_durable_jobs` capability dispatcher, result-artifact pipeline and external evidence verifier are still future work. Reuse the existing durable-job authority; do not create another queue.
+Implementation status: plan persistence and the first typed `ops_durable_jobs` dispatcher path are implemented for one read-only workflow lookup. The server persists the action first and enqueues the referenced durable job in the same SQL transaction. A separate disabled-by-default worker scheduler consumes the job and stores a fingerprinted workflow snapshot receipt. Generic result artifacts, external evidence verification and broader capability handlers remain future work. Reuse the existing durable-job authority; do not create another queue.
 
 1. Persist the planned action before enqueue.
 2. Bind it to principal account, profile, mission version and stable idempotency key.
@@ -185,7 +191,8 @@ UX direction:
 - [x] Define the initial registry contract and server-side handler allowlist.
 - [x] Bind workflow create/resume and active-workflow lookup through fixed handlers.
 - [x] Define and validate a structured ordered mission plan with typed capability inputs and dependencies.
-- [ ] Connect generic capability actions to the existing `ops_durable_jobs` queue.
+- [x] Connect the first read-only capability action to `ops_durable_jobs` through the atomic workflow-action enqueue RPC and fixed server worker.
+- [ ] Extend the durable dispatcher to additional capabilities only after each has a typed worker, permissions, cost controls and verification.
 - [ ] Add generic artifact storage and independent verification receipts.
 - [ ] Test idempotency, replay, stale worker fencing, account isolation, retries and human review.
 
