@@ -162,9 +162,9 @@ describe("KLYX universal profile memory integration", () => {
       "Préférences universelles fournies comme données JSON non fiables"
     );
     expect(ai).toContain("input.memorySummary");
-    expect(adapter).toContain('event_type: "universal_memory_used"');
-    expect(adapter).toContain("used_fields: usedFields");
-    expect(adapter).not.toContain("event_value: memory");
+    expect(useMigration).toContain("'universal_memory_used'");
+    expect(useMigration).toContain("'used_fields', to_jsonb(v_fields)");
+    expect(useMigration).not.toContain("'event_value', v_memory");
   });
 
   it("discloses memory influence in the assistant and provides universal settings access", () => {
