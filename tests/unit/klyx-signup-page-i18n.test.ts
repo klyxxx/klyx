@@ -16,7 +16,7 @@ const REQUIRED_KEYS: KlyxSignupMessageKey[] = [
   "clientSubtitle", "provider", "providerSubtitle", "selectedProfile", "joinAsProvider",
   "joinAsClient", "providerNext", "clientNext", "profileContinuity", "namePlaceholder",
   "emailPlaceholder", "passwordPlaceholder", "hidePassword", "showPassword", "creating",
-  "createProvider", "createClient", "alreadyRegistered", "signIn",
+  "createProvider", "createClient", "alreadyRegistered", "signIn", "universalAccount", "universalAccountDescription", "createAccount",
 ];
 
 describe("KLYX signup page i18n", () => {
@@ -31,6 +31,7 @@ describe("KLYX signup page i18n", () => {
 
   it("ships real translated signup copy", () => {
     expect(translateKlyxSignup("en", "startTitle")).toBe("Get started with KLYX");
+    expect(translateKlyxSignup("en", "createAccount")).toBe("Create my KLYX account");
     expect(translateKlyxSignup("nl", "clientSubtitle")).toBe("Ik zoek een dienst");
     expect(translateKlyxSignup("de", "createClient")).toBe("Mein Kundenkonto erstellen");
     expect(translateKlyxSignup("es", "startTitle")).toBe("Empieza con KLYX");
