@@ -197,7 +197,6 @@ export default function PublicHomeContent() {
             <PublicSessionActions />
           </div>
         </div>
-        </div>
       </section>
 
       <section className="border-t border-border/70">
