@@ -177,6 +177,14 @@ async function certifyRoute(
 
   await settleVisualPage(page);
   if (ready) await ready();
+
+  if (route === "/settings") {
+    const memoryEntry = page.getByTestId("settings-universal-memory-entry");
+    await expect(memoryEntry).toBeVisible();
+    await expect(memoryEntry).toHaveAttribute("href", "/settings/memory");
+    await expect(memoryEntry.getByText("Mémoire universelle")).toBeVisible();
+  }
+
   await expectReferenceScreenshot(page, screenshotName);
   await certifyMissionRail(page, isMobileProject(testInfo));
 

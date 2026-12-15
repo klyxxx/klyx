@@ -438,6 +438,7 @@ export async function expectReferenceScreenshot(page: Page, name: string) {
     page.locator('[data-testid="mobile-mission-rail"] section'),
     page.locator("main time"),
     page.locator("main img"),
+    page.locator('[data-testid="settings-universal-memory-entry"]'),
   ];
 
   await expect.soft(page).toHaveScreenshot(`${name}.png`, {

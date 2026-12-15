@@ -378,6 +378,7 @@ export default function SettingsPage() {
 
         <Link
           href="/settings/memory"
+          data-testid="settings-universal-memory-entry"
           className="mt-6 flex min-h-14 items-center justify-between gap-4 border-y border-border py-3 transition hover:text-[#2563EB]"
         >
           <span className="flex items-center gap-3">
