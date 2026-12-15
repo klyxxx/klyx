@@ -27,7 +27,7 @@ Une seule architecture. Étendre les autorités existantes. Pas de deuxième que
 ## PR et états connus au 15 décembre 2026
 
 - **#1003** — https://github.com/klyxxx/klyx/pull/1003  
-  Branche `feat/unified-mission-platform-foundation`, HEAD vérifié `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`. OPEN / DRAFT. E2E, Complete Engine, Golden Path, Performance, Tolgee, Security, Autonomous Offline et Provider Storage sont tous success. Les deux certifications Stripe TEST spécialisées sont skipped, pas passées. La mission personnelle est persistée dans le workflow existant et sa clôture exige un reçu serveur vérifié.
+  Branche `feat/unified-mission-platform-foundation`, HEAD vérifié `89212ecadfc378ceb9f863d4a1a15d020cf57deb`. OPEN / DRAFT. E2E, Complete Engine, Golden Path, Performance, Tolgee, Security, Autonomous Offline et Provider Storage sont tous success. Les deux certifications Stripe TEST spécialisées sont skipped, pas passées. La mission personnelle est persistée dans le workflow existant et sa clôture exige un reçu serveur vérifié.
 - **#1004** — https://github.com/klyxxx/klyx/pull/1004  
   Mobile missions. HEAD `7dea2cb81e956477b603c806b82d5d3633ab5300`, OPEN / DRAFT. Mobile CI success sur ce SHA. Base SHA ancienne par rapport à #1003 ; réaligner avant fusion.
 - **#1005** — https://github.com/klyxxx/klyx/pull/1005  
@@ -41,7 +41,7 @@ Une seule architecture. Étendre les autorités existantes. Pas de deuxième que
 - **#1009** — https://github.com/klyxxx/klyx/pull/1009  
   ADR d'extension du ledger commercial. OPEN / non-draft, empilée sur #1008. Elle recommande d'étendre le ledger existant ; aucun runtime ni migration dans cette PR.
 - **#1010** — https://github.com/klyxxx/klyx/pull/1010  
-  Branche `feat/klyx-personal-provider-search-adapter`, HEAD initial `40969292d7d976acd8d612026e33c27738d85be9`, base SHA `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`. OPEN / DRAFT, GitHub indiquait mergeable=true. Aucun workflow n'est retourné : E2E et Complete Engine filtrent les PR sur base `main`, tandis que #1010 cible #1003. Il faut déclencher un workflow_dispatch sur le SHA exact si l'outil d'action est disponible, ou attendre que la PR puisse cibler main. Aucun succès CI n'est présumé.
+  Branche `feat/klyx-personal-provider-search-adapter`, HEAD de code `9e9204308b07aaa6174e6cb354c462c7450cacf0`, base de branche #1003 HEAD `89212ecadfc378ceb9f863d4a1a15d020cf57deb`. OPEN / DRAFT. Comparaison Git : 14 commits ahead, 0 behind. Les workflows E2E et Complete Engine ont été corrigés sur #1003 pour accepter la branche enfant. Sur le HEAD indiqué, Complete Engine est `in_progress` (run 49447965773) et E2E `pending` (run 49447965772) car les suites authentifiées sont sérialisées. Aucun de ces statuts n'est un succès. La métadonnée `base_sha` de la vue PR était encore ancienne ; comparer les refs et revérifier après recalcul GitHub.
 
 Ne fusionne pas automatiquement les PR empilées et respecte les bases/dépendances.
 
@@ -50,20 +50,31 @@ Ne fusionne pas automatiquement les PR empilées et respecte les bases/dépendan
 Fichiers :
 - `app/api/search/providers/providers-route-core.ts` : exporte maintenant `searchProviders(filters)` ; la route GET existante délègue à cette fonction, donc les clients actuels gardent le même moteur.
 - `lib/brain/orchestrator/personal-provider-search.ts` : adaptateur server-only avec validation stricte (service, ville, pays, date, horaires, budget, tri), projection minimisée, max 12 résultats, résultat `results/no_results` et empreinte SHA-256 déterministe.
+- `lib/brain/orchestrator/personal-mission-result-store.ts` : dépôt d'artefacts dédié `personal-mission-results`, chemin `accountId/workflowId/jobId.json`, upload immuable (`upsert:false)), relecture et recalcul du SHA-256.
 - `tests/unit/personal-provider-search.test.ts`
 - `tests/integration/personal-provider-search-contract.test.ts`
+- `tests/unit/personal-mission-result-store.test.ts`
 
-L'adaptateur réutilise la recherche publiée et les règles de qualification / géographie déjà existantes. Il ne récupère pas directement des tables et n'écrit aucune donnée de booking ou de paiement.
+L'adaptateur réutilise la recherche publiée et les règles de qualification / géographie déjà existantes. Il ne récupère pas directement des tables et n'écrit aucune donnée de booking ou de paiement. Le store n'accepte un upload rejoué que si l'objet préexistant a exactement la même empreinte recalculée.
 
 **Il ne s'agit pas encore d'un parcours de mission opérationnel complet :**
-- aucun job `personal_provider_search` n'est encore enqueued / traité par un worker ;
-- aucun artefact de résultat n'est encore persisté durablement ;
-- aucun `result_ref` durable n'est encore créé ;
-- la preuve n'est pas encore relue depuis un stockage privé avant de clore la mission ;
+- le bucket privé n'a pas encore été créé par une migration ; ne pas appeler le store tant que le bucket n'existe pas ;
+- aucun job `personal_provider_search` n'est encore créé ou traité par `ops_durable_jobs` ;
+- aucun endpoint ne transforme encore des filtres structurés et confirmés en action durable ;
+- aucun `result_ref` n'est encore enregistré dans la queue ;
+- aucune preuve relue depuis le stockage n'est encore reliée à la RPC de clôture ;
 - la mission sans résultat reste non complétée et doit demander une nouvelle contrainte ;
 - aucun changement ou déploiement Supabase n'a été fait.
 
-La prochaine tranche doit d'abord définir un stockage privé dédié ou un mécanisme existant formellement approprié, puis construire la persistance atomique (ownership compte/workflow, référence, fingerprint, audit). Ne détourne pas `provider-verification`, `ops_events` ou un tableau sans rapport pour simuler un artefact de mission.
+La prochaine tranche doit générer la migration du bucket avec la CLI Supabase du dépôt, après récupération d'un clone local exact. Elle doit être testée sur PostgreSQL 17 isolé. Ensuite seulement, raccorder le store au worker durable existant, créer l'action de recherche depuis des filtres explicitement validés par l'utilisateur, relire l'artefact, puis appeler la RPC de clôture. Ne détourne pas `provider-verification`, `ops_events` ou un tableau sans rapport pour simuler un artefact de mission.
+
+## CI, dépendances et environnement
+
+- Le HEAD #1003 `89212ecadfc378ceb9f863d4a1a15d020cf57deb` a obtenu success pour Complete Engine, Golden Path et Performance ; Security, Tolgee, Autonomous Offline et Provider Storage sont également success. E2E est encore en cours sur ce SHA. Les checks Stripe spécialisés sont skipped.
+- Sur #1010 HEAD de code `9e9204308b07aaa6174e6cb354c462c7450cacf0`, Complete Engine est en cours et E2E en attente de la sérialisation des tests authentifiés.
+- L'accès de la session s'est fait via GitHub/Supabase connectors. Aucun clone local KLYX ni CLI Supabase exécutable n'était présent ; aucun test local n'a été exécuté.
+- L'introspection Supabase distante était en lecture seule : projet `metobacvdnmfbdygezvk`, une seule branche `main`, migrations appliquées listées jusqu'à `20260929143513`. Les migrations personnelles présentes dans #1003 ne sont donc pas appliquées sur ce projet observé.
+- Ne pas créer manuellement un nom de migration, ne pas appliquer de migration ou de configuration au projet distant. Utiliser un clone local exact, `supabase migration new`, puis PostgreSQL 17 isolé. Ne pas créer de branche Supabase payante sans devis et approbation explicite.
 
 ## Modèle économique décidé
 
@@ -89,11 +100,12 @@ Le webhook actuel `/api/stripe/webhook`, `stripe_webhook_events` et `ops_durable
 ## Prochain travail exact
 
 ### Missions / assistant
-1. Vérifier les workflows de #1010 sur son HEAD courant ; corriger les échecs avant toute autre intégration.
-2. Implémenter la persistance privée et durable de l'artefact de recherche, avec ownership de compte/workflow, `result_ref`, SHA-256 et lecture serveur autorisée.
-3. Ajouter le handler allowlisté `personal_provider_search` au worker existant `ops_durable_jobs`, avec idempotence, lease/fencing, retries et payload borné.
-4. Relire le résultat stocké, vérifier le fingerprint, puis seulement faire passer la mission en verification et appeler `klyx_complete_personal_workflow`.
-5. Ajouter scénarios : job rejoué, lease expiré, compte différent, résultat absent, empreinte incorrecte, zéro résultat et erreur transitoire.
+1. Terminer l'examen des runs Complete Engine et E2E de #1010 sur le HEAD exact ; corriger toute régression.
+2. Récupérer le clone local exact et la CLI Supabase du dépôt, créer la migration du bucket avec `supabase migration new`, puis tester les migrations sur PostgreSQL 17 isolé.
+3. Brancher le store dédié sur le worker existant `ops_durable_jobs` via un handler allowlisté `personal_provider_search` ; conserver idempotence, lease/fencing, retries et payload borné.
+4. Créer une route authentifiée qui accepte seulement des filtres structurés confirmés, persiste une action `search_market` et enfile le job par référence stable.
+5. Relire l'artefact, vérifier son SHA-256, enregistrer `result_ref`, passer à `verification` et appeler `klyx_complete_personal_workflow`. Un résultat vide ne clôt jamais la mission.
+6. Ajouter les scénarios : job rejoué, lease expiré, compte différent, résultat absent, empreinte incorrecte, zéro résultat et erreur transitoire.
 
 ### Économie — avancer en parallèle
 1. Revoir #1009 et stabiliser le schéma d'extension du ledger.
