@@ -63,7 +63,7 @@ const PUBLIC_HOME_MESSAGES: Record<KlyxPublicPageLocale, Record<KlyxPublicHomeMe
     joinTitle: "Ton assistant pour les tâches du quotidien.",
     joinDescription: "Un compte principal, plusieurs profils si nécessaire, et des capacités choisies selon ton objectif. Les achats et abonnements restent rattachés au compte principal.",
     accountTitle: "Un compte pour toutes tes missions",
-    accountDescription: "Crée plusieurs profils sous le même compte. KLYX sélectionne les capacités adaptées à chaque objectif. Les achats et abonnements restent rattachés au compte principal.",
+    accountDescription: "Crée plusieurs profils sous le même compte. KLYX sélectionne les capacités adaptées à chaque objectif, tandis que les achats et abonnements restent rattachés au compte principal.",
     accountBenefitUnderstand: "Un assistant pour tous tes objectifs",
     accountBenefitPlan: "Des outils choisis selon le besoin",
     accountBenefitContinuity: "Des missions sauvegardées et reprenables",
