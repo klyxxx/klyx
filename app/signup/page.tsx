@@ -251,7 +251,7 @@ export default function SignupPage() {
               <div className="space-y-4 text-sm text-white/65">
                 {[
                   t("benefitFree"),
-                  t("benefitRoles"),
+                  t("benefitProfiles"),
                   t("benefitSecure"),
                 ].map(
                   (item) => (
