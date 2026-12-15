@@ -1,17 +1,26 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "project": "KLYX",
-  "updatedAt": "2026-12-14T17:26:00+01:00",
+  "updatedAt": "2026-12-15T02:39:00.128Z",
   "repository": {
     "github": "klyxxx/klyx",
     "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
     "defaultBranch": "main",
-    "workingBranch": "feat/unified-mission-platform-foundation",
-    "pullRequest": 1003,
-    "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
-    "pullRequestState": "open-draft",
-    "headSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
-    "merged": false
+    "workingBranch": "feat/klyx-personal-provider-search-adapter",
+    "pullRequest": 1010,
+    "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1010",
+    "pullRequestState": "open-draft-stacked-on-1003",
+    "headSha": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
+    "merged": false,
+    "baseBranch": "feat/unified-mission-platform-foundation",
+    "baseSha": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+    "headShaMeaning": "Dernier commit d'implémentation avant les commits documentaires de continuité ; le code applicatif est inchangé par les commits docs suivants.",
+    "branchSync": {
+      "baseHead": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "aheadBy": 14,
+      "behindBy": 0,
+      "mergeCommit": "3fdaea92458528cc86360ebce1ee789054e4509e"
+    }
   },
   "product": {
     "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
@@ -23,10 +32,15 @@
       "desktop"
     ],
     "commercialModel": {
-      "freeAccess": "planned",
+      "freeAccess": "30 messages and 5 executed missions per profile per rolling 72h",
       "perToolAccessHours": 24,
-      "optionalSubscription": "planned",
-      "status": "not yet implemented or commercially validated"
+      "usesPerIndividualPurchase": 100,
+      "usageCarryForwardSameTool": true,
+      "individualPurchaseLimit": "2 purchases in rolling 24h and max 2 active purchased tools in entitlement scope",
+      "optionalSubscription": "Essential, Plus, Premium; full catalogue; exact paid quotas not yet defined",
+      "billingPeriods": "28 days monthly; 336 days annual; annual price is 12 monthly periods",
+      "essentialTrialHours": 48,
+      "status": "commercial rules documented in PR #1007; pure policy helpers in PR #1008; persistent runtime not implemented"
     }
   },
   "platforms": {
@@ -56,41 +70,134 @@
       "existing Next.js web and Expo mobile clients"
     ],
     "personalMission": {
-      "status": "partially implemented in open PR 1003",
+      "status": "workflow foundation in open PR #1003; provider search adapter and private result-store code in open draft PR #1010; not end-to-end",
       "intent": "personal_task",
       "workflowMode": "personal",
       "webWorkflowStatus": "visible in conversation UI",
       "productionMigrationApplied": false,
-      "providerSearchHandler": "not implemented",
-      "resultArtifactPersistence": "not implemented",
+      "providerSearchHandler": "not implemented; no personal_provider_search job dispatch",
+      "resultArtifactPersistence": "server-only immutable private Storage store implemented in PR #1010; bucket migration not yet created, so not operational",
       "mobileMissionUi": "not implemented",
       "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
     },
     "remaining": [
-      "Fix latest KLYX UX / Visual Certification failure",
-      "Implement first typed non-sensitive durable-job handler",
-      "Persist and verify result artifacts",
-      "Implement mobile mission dossier and resume behavior",
-      "Implement tool registry, 24-hour entitlement, quotas and optional subscription",
-      "Build native desktop client",
-      "Run user validation and measure per-mission costs"
-    ]
+      "Complete PR #1010 CI on exact implementation HEAD 9e9204308b07aaa6174e6cb354c462c7450cacf0; check Complete Engine and E2E",
+      "Obtain local exact repository checkout and pinned Supabase CLI; generate private bucket migration with supabase migration new, test on isolated PostgreSQL 17",
+      "Wire immutable result store to allowlisted personal_provider_search handler on existing ops_durable_jobs, with stable action reference, idempotency, lease fencing and retry",
+      "Add authenticated endpoint accepting only explicit structured search filters and enqueueing a durable read-only action",
+      "Persist result_ref, read back and verify artifact fingerprint, then move successful non-empty workflows to verification and call klyx_complete_personal_workflow",
+      "Keep no_results non-completing and request changed constraints",
+      "Implement mobile mission dossier and resume behavior against shared backend",
+      "Review PR #1009 canonical ledger extension ADR and continue commercial runtime after schema audit",
+      "Complete server-side entitlements, checkout/webhook extension and Stripe TEST verification",
+      "Complete native desktop client, user validation and tool-level COGS"
+    ],
+    "personalMissionSearch": {
+      "status": "adapter added in open draft PR #1010; not end-to-end",
+      "pr": 1010,
+      "branch": "feat/klyx-personal-provider-search-adapter",
+      "baseSha": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "source": "existing app/api/search/providers/providers-route-core.ts via exported searchProviders(filters)",
+      "adapterPath": "lib/brain/orchestrator/personal-provider-search.ts",
+      "inputValidation": true,
+      "readOnlySearch": true,
+      "resultProjectionLimit": 12,
+      "removesProfileNamesAndAvatar": true,
+      "deterministicSha256Fingerprint": true,
+      "handlesNoResults": "no_results; does not complete the mission",
+      "workerIntegration": "not implemented",
+      "durableArtifactPersistence": "store code implemented; bucket not provisioned; no worker integration",
+      "resultRef": "stable storage:// reference returned by store; not yet persisted on a durable job",
+      "verificationCompletion": "not wired; existing server-only klyx_complete_personal_workflow remains required after persisted artifact verification",
+      "migrationApplied": false,
+      "implementationHeadSha": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
+      "resultStorePath": "lib/brain/orchestrator/personal-mission-result-store.ts",
+      "resultStoreTests": "tests/unit/personal-mission-result-store.test.ts",
+      "bucket": "personal-mission-results (migration not created or applied)",
+      "actionEnqueue": "not implemented; no authenticated structured-filter action endpoint"
+    },
+    "commercialBilling": {
+      "decisionsPR": 1007,
+      "policyCorePR": 1008,
+      "architectureADRPR": 1009,
+      "persistentEntitlements": "not implemented",
+      "stripeCheckoutAndSubscriptionRuntime": "not implemented",
+      "stripeWebhookExtension": "not implemented",
+      "canonicalLedger": "existing financial_ledger_events is booking-scoped; booking_id is NOT NULL and current writers/readers assume booking scope",
+      "requiredDirection": "additively extend existing canonical ledger with non-booking commercial subject references; no second ledger and no synthetic bookings",
+      "adrPath": "docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md",
+      "noProductionMigrationApplied": true
+    },
+    "environment": {
+      "localCheckoutAvailable": false,
+      "localSupabaseCliAvailable": false,
+      "localTestsExecuted": false,
+      "remoteSupabaseInspection": "Read-only. Project metobacvdnmfbdygezvk, only branch main; applied migration list returned through 20260929143513. Personal workflow migrations from PR #1003 are not applied on this observed project.",
+      "productionWrites": false,
+      "productionMigrationApplied": false
+    }
   },
   "ci": {
-    "verifiedHeadSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
-    "completedCertifications": {
-      "security": "success",
-      "providerStorageGolden": "success",
-      "tolgeeCatalog": "success",
-      "autonomousOffline": "success",
-      "deterministicDemandEarnDurableEngine": "success",
-      "goldenPath": "success",
-      "completeDemandEarnEngine": "success",
-      "k6ApacheBenchPerformance": "success"
+    "verifiedPr1003Head": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+    "pr1003": {
+      "state": "open-draft",
+      "head": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "successful": [
+        "KLYX Complete Engine Certification",
+        "KLYX Golden Path",
+        "KLYX Performance Certification",
+        "KLYX Tolgee Catalog Certification",
+        "KLYX Security Certification",
+        "KLYX Autonomous Offline Certification",
+        "KLYX Provider Storage Golden"
+      ],
+      "inProgress": [
+        "KLYX E2E"
+      ],
+      "skipped": [
+        "KLYX Stripe TEST True Split Settlement Proof",
+        "KLYX Stripe TEST Multi-Executor Group Settlement Proof"
+      ],
+      "runs": {
+        "completeEngine": "49447466326 success",
+        "goldenPath": "49447466322 success",
+        "performance": "49447466321 success",
+        "e2e": "49447466331 in_progress"
+      }
     },
-    "browserVerification": "cancelled-before-browser-start due to shared GitHub Actions concurrency with PR 1006; rerun required",
-    "uxVisualCertification": "not yet run on current HEAD; previous failure on 2b400a9 was diagnosed as long starter suggestion wrapping; label shortened on 5f93d3e",
-    "stripeTestSpecializedRuns": "skipped by workflow conditions",
+    "pr1004": {
+      "head": "7dea2cb81e956477b603c806b82d5d3633ab5300",
+      "state": "open-draft",
+      "mobileCi": "success",
+      "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
+    },
+    "pr1005": {
+      "head": "0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec",
+      "state": "open-draft",
+      "workflowRuns": "none returned at last check",
+      "mergeable": false,
+      "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
+    },
+    "pr1010": {
+      "head": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
+      "state": "open-draft",
+      "targetBranch": "feat/unified-mission-platform-foundation",
+      "baseHead": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "branchComparison": "ahead 14, behind 0",
+      "completeEngine": {
+        "runId": 49447965773,
+        "status": "in_progress"
+      },
+      "e2e": {
+        "runId": 49447965772,
+        "status": "pending",
+        "reason": "serialized behind authenticated shared-account E2E run for PR #1003"
+      },
+      "validation": "No CI success yet for this HEAD; local tests not run."
+    },
+    "pr1007": "open, non-draft; economic decisions PR",
+    "pr1008": "open, non-draft; pure commercial access policy helpers",
+    "pr1009": "open, non-draft; canonical ledger extension ADR",
     "stripeLivePaymentExecuted": false
   },
   "costs": {
@@ -125,8 +232,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "After PR #1006 finishes its shared E2E run, trigger a fresh KLYX E2E run for PR #1003 HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1; verify Playwright browser and UX visual certification on the same SHA.",
-    "doNotStartNewFeatureBefore": "Latest PR #1003 HEAD has green browser and UX visual certification, with all other required checks green."
+    "task": "Finish CI review on the exact #1010 implementation HEAD. Then obtain the local repo and pinned Supabase CLI, create the private result bucket migration with supabase migration new and test on isolated PostgreSQL 17. Only then wire the store to the existing durable worker and proof-gated mission closure. Continue the #1009 ledger extension audit in parallel.",
+    "doNotStartNewFeatureBefore": "Current #1010 Complete Engine/E2E results are reviewed. Do not claim end-to-end provider search until the bucket migration, structured action enqueue, durable worker, artifact read-back and proof-gated completion are validated."
   },
   "secretsIncluded": false
 }
