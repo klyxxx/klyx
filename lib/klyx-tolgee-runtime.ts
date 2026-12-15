@@ -1,13 +1,10 @@
-import deCatalog from "@/messages/tolgee/de.json";
-import enCatalog from "@/messages/tolgee/en.json";
 import frCatalog from "@/messages/tolgee/fr.json";
-import nlCatalog from "@/messages/tolgee/nl.json";
 
 import {
   translateKlyxNavigationLabel,
   translateKlyxUi,
   type KlyxLocale,
-  type KlyxSelectableLocale,
+  type KlyxProductReleaseLocale,
   type KlyxUiMessageKey,
 } from "./klyx-i18n";
 import { isKlyxTolgeePublishedLocale } from "./klyx-tolgee";
@@ -45,13 +42,10 @@ function isKlyxTolgeeOnlyUiMessageKey(
 // Keep runtime consumption stricter than management: a staged locale can have a
 // Tolgee snapshot without becoming reachable from the published KLYX shell.
 export const KLYX_TOLGEE_RUNTIME_CATALOGS: Record<
-  KlyxSelectableLocale,
+  KlyxProductReleaseLocale,
   KlyxTolgeeStaticCatalog
 > = {
   fr: frCatalog,
-  en: enCatalog,
-  nl: nlCatalog,
-  de: deCatalog,
 };
 
 export function getKlyxTolgeeRuntimeNavigationTranslation(
@@ -63,7 +57,7 @@ export function getKlyxTolgeeRuntimeNavigationTranslation(
   }
 
   const catalog =
-    KLYX_TOLGEE_RUNTIME_CATALOGS[locale as KlyxSelectableLocale];
+    KLYX_TOLGEE_RUNTIME_CATALOGS[locale as KlyxProductReleaseLocale];
   const value = catalog[`navigation.${frenchLabel}`];
 
   return typeof value === "string" && value.trim().length > 0
@@ -90,7 +84,7 @@ export function getKlyxTolgeeRuntimeUiTranslation(
   }
 
   const catalog =
-    KLYX_TOLGEE_RUNTIME_CATALOGS[locale as KlyxSelectableLocale];
+    KLYX_TOLGEE_RUNTIME_CATALOGS[locale as KlyxProductReleaseLocale];
   const value = catalog[`ui.${key}`];
 
   return typeof value === "string" && value.trim().length > 0

@@ -113,6 +113,14 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 - Aucune migration Supabase en production, aucun déploiement production ni paiement Stripe LIVE sans autorisation explicite.
 - Aucun secret dans le code, les logs, les tests ou les documents.
 
+## 8.1 Langues — périmètre de livraison
+
+- L'application reste en français uniquement pendant la construction du moteur universel, de la mémoire et de la continuité multi-appareils.
+- EN/NL/DE et les autres catalogues déjà disponibles sont conservés dans le dépôt, mais masqués dans Settings et exclus du runtime Tolgee publié.
+- Les préférences de langue historiques sont ramenées à `fr`, pour éviter les écrans partiellement traduits.
+- Aucune nouvelle traduction ni promotion de langue ne doit retarder les fondations fonctionnelles. La réactivation et la QA multilingue arrivent en phase de finition.
+- `KLYX_FULLY_TRANSLATED_LOCALES` décrit les ressources traduites disponibles ; `KLYX_PRODUCT_RELEASE_LOCALES` décrit les langues réellement exposées.
+
 ## 9. Prochaine séquence
 
 1. Terminer les certifications CI sur le HEAD exact, corriger tout échec et ne pas déclarer la branche prête avant le verdict complet.

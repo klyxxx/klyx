@@ -76,7 +76,9 @@
     "desktopClient": "pending",
     "productionMigrationsApplied": false,
     "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
-    "universalMemory": "Not integrated into personal missions. user_preferences is a profile-scoped server-only store; existing client-memory-context also reads client-specific memory and must not be used by universal missions without a neutral consent-aware adapter."
+    "universalMemory": "Not integrated into personal missions. user_preferences is a profile-scoped server-only store; existing client-memory-context also reads client-specific memory and must not be used by universal missions without a neutral consent-aware adapter.",
+    "activeProductLanguage": "fr-only",
+    "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization."
   },
   "branchHistory": {
     "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
@@ -120,5 +122,21 @@
       "Do not activate Stripe LIVE or unapproved paid providers."
     ]
   },
-  "secretsIncluded": false
+  "secretsIncluded": false,
+  "localization": {
+    "activeProductLocales": [
+      "fr"
+    ],
+    "deferredLocales": [
+      "en",
+      "nl",
+      "de"
+    ],
+    "translatedResourcesPreserved": true,
+    "runtimeTolgeeCatalogs": [
+      "fr"
+    ],
+    "languageSelection": "French-only during core construction; legacy saved locale preferences clamp to fr.",
+    "deferredUntil": "Final localization and language QA after mission execution, memory and cross-device continuity are stable."
+  }
 }

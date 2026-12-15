@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  KLYX_FULLY_TRANSLATED_LOCALES,
+  KLYX_PRODUCT_RELEASE_LOCALES,
   KLYX_LANGUAGE_OPTIONS,
   KLYX_LOCALES,
 } from "@/lib/klyx-i18n";
@@ -29,18 +29,19 @@ describe("KLYX Tolgee foundation", () => {
   });
 
   it("publishes only fully certified KLYX locales", () => {
+    expect(KLYX_PRODUCT_RELEASE_LOCALES).toEqual(["fr"]);
     expect(KLYX_TOLGEE_PUBLISHED_LOCALES).toEqual(
-      KLYX_FULLY_TRANSLATED_LOCALES
+      KLYX_PRODUCT_RELEASE_LOCALES
     );
 
-    expect(KLYX_LANGUAGE_OPTIONS.map((option) => option.value)).toEqual(
-      KLYX_TOLGEE_PUBLISHED_LOCALES
-    );
+    expect(KLYX_LANGUAGE_OPTIONS.map((option) => option.value)).toEqual(["fr"]);
 
     expect(isKlyxTolgeePublishedLocale("fr")).toBe(true);
-    expect(isKlyxTolgeePublishedLocale("es")).toBe(false);
-    expect(isKlyxTolgeeStagedLocale("es")).toBe(true);
-    expect(KLYX_TOLGEE_STAGED_LOCALES).toContain("es");
+    for (const locale of ["en", "nl", "de", "es"] as const) {
+      expect(isKlyxTolgeePublishedLocale(locale)).toBe(false);
+      expect(isKlyxTolgeeStagedLocale(locale)).toBe(true);
+      expect(KLYX_TOLGEE_STAGED_LOCALES).toContain(locale);
+    }
   });
 
   it("partitions managed locales cleanly between published and staged", () => {

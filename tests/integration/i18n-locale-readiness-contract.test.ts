@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   KLYX_FULLY_TRANSLATED_LOCALES,
+  KLYX_PRODUCT_RELEASE_LOCALES,
   KLYX_REGISTERED_LANGUAGE_OPTIONS,
 } from "../../lib/klyx-i18n";
 import {
@@ -12,16 +13,12 @@ import {
 } from "../../lib/klyx-locale-readiness";
 
 describe("KLYX locale readiness manifest", () => {
-  it("keeps the selectable locale contract equal to computed end-to-end readiness", () => {
+  it("separates translated-resource readiness from the active product release", () => {
     expect(KLYX_END_TO_END_READY_LOCALES).toEqual(
       KLYX_FULLY_TRANSLATED_LOCALES
     );
-    expect(KLYX_END_TO_END_READY_LOCALES).toEqual([
-      "fr",
-      "en",
-      "nl",
-      "de",
-    ]);
+    expect(KLYX_END_TO_END_READY_LOCALES).toEqual(["fr", "en", "nl", "de"]);
+    expect(KLYX_PRODUCT_RELEASE_LOCALES).toEqual(["fr"]);
   });
 
   it("covers every required product-readiness group", () => {
