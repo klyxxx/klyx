@@ -1,17 +1,19 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "project": "KLYX",
-  "updatedAt": "2026-12-14T17:26:00+01:00",
+  "updatedAt": "2026-12-15T03:30:00+01:00",
   "repository": {
     "github": "klyxxx/klyx",
     "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
     "defaultBranch": "main",
-    "workingBranch": "feat/unified-mission-platform-foundation",
-    "pullRequest": 1003,
-    "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
-    "pullRequestState": "open-draft",
-    "headSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
-    "merged": false
+    "workingBranch": "feat/klyx-personal-provider-search-adapter",
+    "pullRequest": 1010,
+    "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1010",
+    "pullRequestState": "open-draft-stacked-on-1003",
+    "headSha": "40969292d7d976acd8d612026e33c27738d85be9",
+    "merged": false,
+    "baseBranch": "feat/unified-mission-platform-foundation",
+    "baseSha": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc"
   },
   "product": {
     "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
@@ -23,10 +25,15 @@
       "desktop"
     ],
     "commercialModel": {
-      "freeAccess": "planned",
+      "freeAccess": "30 messages and 5 executed missions per profile per rolling 72h",
       "perToolAccessHours": 24,
-      "optionalSubscription": "planned",
-      "status": "not yet implemented or commercially validated"
+      "usesPerIndividualPurchase": 100,
+      "usageCarryForwardSameTool": true,
+      "individualPurchaseLimit": "2 purchases in rolling 24h and max 2 active purchased tools in entitlement scope",
+      "optionalSubscription": "Essential, Plus, Premium; full catalogue; exact paid quotas not yet defined",
+      "billingPeriods": "28 days monthly; 336 days annual; annual price is 12 monthly periods",
+      "essentialTrialHours": 48,
+      "status": "commercial rules documented in PR #1007; pure policy helpers in PR #1008; persistent runtime not implemented"
     }
   },
   "platforms": {
@@ -67,30 +74,94 @@
       "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
     },
     "remaining": [
-      "Fix latest KLYX UX / Visual Certification failure",
-      "Implement first typed non-sensitive durable-job handler",
-      "Persist and verify result artifacts",
-      "Implement mobile mission dossier and resume behavior",
-      "Implement tool registry, 24-hour entitlement, quotas and optional subscription",
-      "Build native desktop client",
-      "Run user validation and measure per-mission costs"
-    ]
+      "Verify latest PR #1010 CI and correct issues on exact HEAD",
+      "Persist personal provider search results in a private durable artifact store with account/workflow ownership, stable result_ref and SHA-256 verification",
+      "Add allowlisted personal_provider_search handler to existing ops_durable_jobs worker with idempotency, lease fencing and retry safety",
+      "Move only successful non-empty results to verification and close missions only after artifact reread and fingerprint verification",
+      "Add no-results path that asks for adjusted constraints and does not falsely complete",
+      "Implement mission dossier and resume behavior in mobile against shared backend",
+      "Review and implement commercial ledger extension ADR in PR #1009",
+      "Generate commercial migrations with repository Supabase CLI and test on isolated PostgreSQL 17",
+      "Implement persistent server-only entitlements and atomic purchase/usage/subscription/refund RPCs",
+      "Extend existing signed Stripe webhook and event idempotency path; implement Stripe TEST lifecycle checks",
+      "Complete native desktop client, user validation and tool-level COGS"
+    ],
+    "personalMissionSearch": {
+      "status": "adapter added in open draft PR #1010; not end-to-end",
+      "pr": 1010,
+      "branch": "feat/klyx-personal-provider-search-adapter",
+      "baseSha": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc",
+      "source": "existing app/api/search/providers/providers-route-core.ts via exported searchProviders(filters)",
+      "adapterPath": "lib/brain/orchestrator/personal-provider-search.ts",
+      "inputValidation": true,
+      "readOnlySearch": true,
+      "resultProjectionLimit": 12,
+      "removesProfileNamesAndAvatar": true,
+      "deterministicSha256Fingerprint": true,
+      "handlesNoResults": "no_results; does not complete the mission",
+      "workerIntegration": "not implemented",
+      "durableArtifactPersistence": "not implemented",
+      "resultRef": "not implemented",
+      "verificationCompletion": "not wired; existing server-only klyx_complete_personal_workflow remains required after persisted artifact verification",
+      "migrationApplied": false
+    },
+    "commercialBilling": {
+      "decisionsPR": 1007,
+      "policyCorePR": 1008,
+      "architectureADRPR": 1009,
+      "persistentEntitlements": "not implemented",
+      "stripeCheckoutAndSubscriptionRuntime": "not implemented",
+      "stripeWebhookExtension": "not implemented",
+      "canonicalLedger": "existing financial_ledger_events is booking-scoped; booking_id is NOT NULL and current writers/readers assume booking scope",
+      "requiredDirection": "additively extend existing canonical ledger with non-booking commercial subject references; no second ledger and no synthetic bookings",
+      "adrPath": "docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md",
+      "noProductionMigrationApplied": true
+    }
   },
   "ci": {
-    "verifiedHeadSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
-    "completedCertifications": {
-      "security": "success",
-      "providerStorageGolden": "success",
-      "tolgeeCatalog": "success",
-      "autonomousOffline": "success",
-      "deterministicDemandEarnDurableEngine": "success",
-      "goldenPath": "success",
-      "completeDemandEarnEngine": "success",
-      "k6ApacheBenchPerformance": "success"
+    "verifiedPr1003Head": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc",
+    "pr1003": {
+      "state": "open-draft",
+      "mainChecks": "success",
+      "successful": [
+        "KLYX E2E",
+        "KLYX Complete Engine Certification",
+        "KLYX Golden Path",
+        "KLYX Performance Certification",
+        "KLYX Tolgee Catalog Certification",
+        "KLYX Security Certification",
+        "KLYX Autonomous Offline Certification",
+        "KLYX Provider Storage Golden"
+      ],
+      "skipped": [
+        "KLYX Stripe TEST True Split Settlement Proof",
+        "KLYX Stripe TEST Multi-Executor Group Settlement Proof"
+      ]
     },
-    "browserVerification": "cancelled-before-browser-start due to shared GitHub Actions concurrency with PR 1006; rerun required",
-    "uxVisualCertification": "not yet run on current HEAD; previous failure on 2b400a9 was diagnosed as long starter suggestion wrapping; label shortened on 5f93d3e",
-    "stripeTestSpecializedRuns": "skipped by workflow conditions",
+    "pr1004": {
+      "head": "7dea2cb81e956477b603c806b82d5d3633ab5300",
+      "state": "open-draft",
+      "mobileCi": "success",
+      "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
+    },
+    "pr1005": {
+      "head": "0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec",
+      "state": "open-draft",
+      "workflowRuns": "none returned at last check",
+      "mergeable": false,
+      "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
+    },
+    "pr1010": {
+      "headAtInitialPR": "40969292d7d976acd8d612026e33c27738d85be9",
+      "state": "open-draft",
+      "targetBranch": "feat/unified-mission-platform-foundation",
+      "workflowRuns": "none returned",
+      "reason": "KLYX E2E and Complete Engine pull_request triggers filter on base branch main; this child PR targets #1003 feature branch",
+      "validation": "not run; no success or failure may be inferred"
+    },
+    "pr1007": "open, non-draft; economic decisions PR",
+    "pr1008": "open, non-draft; pure commercial access policy helpers",
+    "pr1009": "open, non-draft; canonical ledger extension ADR",
     "stripeLivePaymentExecuted": false
   },
   "costs": {
@@ -125,8 +196,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "After PR #1006 finishes its shared E2E run, trigger a fresh KLYX E2E run for PR #1003 HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1; verify Playwright browser and UX visual certification on the same SHA.",
-    "doNotStartNewFeatureBefore": "Latest PR #1003 HEAD has green browser and UX visual certification, with all other required checks green."
+    "task": "Verify current PR #1010 HEAD CI and correct any failures. Then implement private durable persistence for the personal provider search artifact, followed by the allowlisted personal_provider_search worker handler on existing ops_durable_jobs. Continue the commercial ledger extension review on PR #1009 in parallel.",
+    "doNotStartNewFeatureBefore": "Latest PR #1010 CI is reviewed on its exact SHA. Do not claim the provider search mission is end-to-end until durable artifact storage, worker integration and proof-gated completion are validated."
   },
   "secretsIncluded": false
 }

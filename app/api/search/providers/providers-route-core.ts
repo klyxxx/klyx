@@ -88,7 +88,7 @@ type Candidate = Omit<ProviderSearchItem, "availabilitySummary" | "isExactMatch"
   zones: ProviderSearchZoneCoverageInput[];
 };
 
-type Filters = {
+export type ProviderSearchFilters = {
   serviceSlug: string;
   city: string;
   countryCode: string;
@@ -135,7 +135,7 @@ function validDate(value: string): string {
   return Number.isNaN(date.getTime()) ? "" : value;
 }
 
-function parseFilters(request: Request): Filters {
+function parseFilters(request: Request): ProviderSearchFilters {
   const params = new URL(request.url).searchParams;
   const requestedService = cleanText(params.get("service"), 40);
   const requestedCountry = cleanText(params.get("country"), 2).toUpperCase();
@@ -179,14 +179,14 @@ function parseFilters(request: Request): Filters {
   };
 }
 
-function locationMatches(candidate: Candidate, filters: Filters): boolean {
+function locationMatches(candidate: Candidate, filters: ProviderSearchFilters): boolean {
   return providerZonesCoverLocation(candidate.zones, {
     locality: filters.city,
     countryCode: filters.countryCode || null,
   });
 }
 
-function availabilityMatches(candidate: Candidate, filters: Filters): boolean {
+function availabilityMatches(candidate: Candidate, filters: ProviderSearchFilters): boolean {
   if (!filters.date && !filters.startTime && !filters.endTime) return true;
   if (candidate.slots.length === 0) return false;
 
@@ -217,7 +217,7 @@ function availabilityMatches(candidate: Candidate, filters: Filters): boolean {
   });
 }
 
-function matchState(candidate: Candidate, filters: Filters): MatchState {
+function matchState(candidate: Candidate, filters: ProviderSearchFilters): MatchState {
   return {
     location: locationMatches(candidate, filters),
     budget:
@@ -284,7 +284,7 @@ function compareCandidates(
   return first.serviceLabel.localeCompare(second.serviceLabel, "fr");
 }
 
-function availabilitySummary(candidate: Candidate, filters: Filters): string {
+function availabilitySummary(candidate: Candidate, filters: ProviderSearchFilters): string {
   if (candidate.slots.length === 0) return "Horaires à confirmer";
 
   if (filters.date) {
@@ -305,7 +305,7 @@ function availabilitySummary(candidate: Candidate, filters: Filters): string {
 
 function publicItem(
   candidate: Candidate,
-  filters: Filters,
+  filters: ProviderSearchFilters,
   exact: boolean
 ): ProviderSearchItem {
   const { slots, zones, ...provider } = candidate;
@@ -319,7 +319,7 @@ function publicItem(
   };
 }
 
-async function loadCandidates(filters: Filters): Promise<Candidate[]> {
+async function loadCandidates(filters: ProviderSearchFilters): Promise<Candidate[]> {
   let servicesQuery = supabaseAdmin
     .from("services")
     .select("id, name, slug");
@@ -536,56 +536,59 @@ async function loadCandidates(filters: Filters): Promise<Candidate[]> {
     .filter((candidate): candidate is Candidate => candidate !== null);
 }
 
+export async function searchProviders(
+  filters: ProviderSearchFilters
+): Promise<ProviderSearchResponse> {
+  const candidates = await loadCandidates(filters);
+  const withMatches = candidates.map((candidate) => {
+    const state = matchState(candidate, filters);
+
+    return {
+      candidate,
+      state,
+      exact: isExactMatch(state),
+      relevance: relevance(state),
+    };
+  });
+  const exact = withMatches
+    .filter((item) => item.exact)
+    .map((item) => item.candidate)
+    .sort((first, second) => compareCandidates(first, second, filters.sort));
+  const hasCommercialFilters = Boolean(
+    filters.city ||
+      filters.date ||
+      filters.startTime ||
+      filters.endTime ||
+      filters.budgetMax !== null ||
+      filters.pricingType !== "all"
+  );
+  const alternatives =
+    exact.length === 0 && hasCommercialFilters
+      ? withMatches
+          .sort((first, second) => {
+            if (first.relevance !== second.relevance) {
+              return second.relevance - first.relevance;
+            }
+
+            return compareCandidates(first.candidate, second.candidate, filters.sort);
+          })
+          .map((item) => item.candidate)
+      : [];
+  const displayed = exact.length > 0 ? exact : alternatives;
+
+  return {
+    providers: displayed
+      .slice(0, 48)
+      .map((candidate) => publicItem(candidate, filters, exact.length > 0)),
+    exactCount: exact.length,
+    totalCandidates: candidates.length,
+    showingAlternatives: exact.length === 0 && alternatives.length > 0,
+  };
+}
+
 export async function GET(request: Request) {
   try {
-    const filters = parseFilters(request);
-    const candidates = await loadCandidates(filters);
-    const withMatches = candidates.map((candidate) => {
-      const state = matchState(candidate, filters);
-
-      return {
-        candidate,
-        state,
-        exact: isExactMatch(state),
-        relevance: relevance(state),
-      };
-    });
-    const exact = withMatches
-      .filter((item) => item.exact)
-      .map((item) => item.candidate)
-      .sort((first, second) => compareCandidates(first, second, filters.sort));
-    const hasCommercialFilters = Boolean(
-      filters.city ||
-        filters.date ||
-        filters.startTime ||
-        filters.endTime ||
-        filters.budgetMax !== null ||
-        filters.pricingType !== "all"
-    );
-    const alternatives =
-      exact.length === 0 && hasCommercialFilters
-        ? withMatches
-            .sort((first, second) => {
-              if (first.relevance !== second.relevance) {
-                return second.relevance - first.relevance;
-              }
-
-              return compareCandidates(first.candidate, second.candidate, filters.sort);
-            })
-            .map((item) => item.candidate)
-        : [];
-    const displayed = exact.length > 0 ? exact : alternatives;
-    const response: ProviderSearchResponse = {
-      providers: displayed
-        .slice(0, 48)
-        .map((candidate) =>
-          publicItem(candidate, filters, exact.length > 0)
-        ),
-      exactCount: exact.length,
-      totalCandidates: candidates.length,
-      showingAlternatives: exact.length === 0 && alternatives.length > 0,
-    };
-
+    const response = await searchProviders(parseFilters(request));
     return NextResponse.json(response);
   } catch (error) {
     const message =

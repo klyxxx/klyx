@@ -1,9 +1,9 @@
 # KLYX — MASTER STATE
-Version du dossier de continuité : 2.0
-Dernière vérification distante : 14 décembre 2026 — mise à jour après le correctif visuel
+Version du dossier de continuité : 2.1
+Dernière vérification distante : 15 décembre 2026
 Dépôt : https://github.com/klyxxx/klyx
-Branche de travail active : `feat/unified-mission-platform-foundation`
-PR active : https://github.com/klyxxx/klyx/pull/1003
+Branche de travail active : `feat/klyx-personal-provider-search-adapter`
+PR active : https://github.com/klyxxx/klyx/pull/1010 (branche enfant de #1003)
 
 > **Source de vérité pour les prochaines conversations.** Lire ce fichier avant toute proposition ou modification, puis vérifier l'état réel de la branche et de la CI. Ce document est un instantané daté, pas une preuve que les éléments en attente ont été fusionnés ou déployés.
 >
@@ -52,7 +52,7 @@ PR : https://github.com/klyxxx/klyx/pull/1003
 Titre : **Start KLYX personal mission experience**  
 État lors de la dernière vérification : ouverte, en brouillon, non fusionnée.  
 Branche : `feat/unified-mission-platform-foundation`  
-HEAD vérifié : `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1`
+HEAD vérifié sur la PR #1003 : `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`
 
 La PR contient 21 fichiers modifiés et une première tranche applicative de la nouvelle expérience :
 - ajoute l'intention `personal_task` au routeur d'intentions ;
@@ -79,37 +79,82 @@ La deuxième migration ferme le chemin de fausse complétion : une mission perso
 
 La PR n'est donc pas le produit KLYX complet. C'est la première tranche persistée de la transformation.
 
-## 5. Dernière validation CI — HEAD `5f93d3e`
 
-La certification visuelle avait échoué sur l'ancien HEAD `2b400a9` : la suggestion « Comparer avant un achat » passait sur deux lignes et décalait la zone de conversation. Il s'agissait d'un changement d'interface intentionnel dont le libellé était trop long.
+## 4.1 Première capacité personnelle — PR #1010
 
-Correction appliquée sur le HEAD actuel :
-- la suggestion reste « Comparer avant un achat » comme intention ;
-- les libellés visibles sont raccourcis dans les quatre langues : `Compare offers`, `Offertes vergelijken`, `Angebote vergleichen`, `Comparer des offres`.
+PR : https://github.com/klyxxx/klyx/pull/1010  
+Titre : **feat: add personal provider search adapter**  
+Branche : `feat/klyx-personal-provider-search-adapter`  
+Base : `feat/unified-mission-platform-foundation`, SHA `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`  
+HEAD au relevé initial : `40969292d7d976acd8d612026e33c27738d85be9`  
+État : OPEN, DRAFT, non fusionnée ; GitHub indiquait `mergeable=true` après création.
 
-Contrôles observés sur le HEAD `5f93d3ebadf3a144eeb7eddc06bf568df8638fd1` :
-- Security Certification : réussite ;
-- Provider Storage Golden : réussite ;
-- Tolgee Catalog Certification : réussite ;
-- Autonomous Offline Certification : réussite ;
-- Deterministic DEMANDER + GAGNER durable engine : réussite ;
-- Golden Path isolated verification : réussite ;
-- Complete DEMANDER + GAGNER engine : réussite ;
-- k6 + ApacheBench Performance Certification : réussite.
+Cette tranche :
+- extrait `searchProviders(filters)` du cœur de route pour que l'API existante et le futur worker réutilisent le même moteur ;
+- ajoute `lib/brain/orchestrator/personal-provider-search.ts`, serveur uniquement ;
+- valide strictement service, ville, pays, date, horaires, budget et tri ;
+- réutilise la recherche publiée et les filtres de qualification/zones déjà existants ;
+- limite le résultat privé à 12 fiches projetées sans prénom, nom ni avatar ;
+- produit une empreinte SHA-256 déterministe ;
+- distingue `results` et `no_results` ; une recherche sans résultat n'est pas artificiellement transformée en réussite de mission ;
+- ajoute tests unitaires et contrat d'intégration.
 
-Le run E2E `49339887522` a été annulé avant le démarrage des tests navigateur, car les exécutions de PR partagent un groupe de concurrence et la PR #1006 utilisait déjà ce groupe. Ce n'est pas un échec du code, mais le dernier HEAD n'a pas encore reçu son nouveau résultat navigateur. La certification UX / Visual dépend de ce job ; elle n'a donc pas encore été rejouée sur ce HEAD.
+**Limites non masquées :** ce n'est pas encore le worker `personal_provider_search` complet. L'adaptateur n'enfile pas de job, ne persiste pas encore un artefact privé, ne fournit pas de `result_ref` durable et n'appelle pas la RPC de clôture. Aucune migration n'a été créée ou appliquée. Les checks CI n'étaient pas encore retournés pour le HEAD initial de #1010.
 
-Les certifications Stripe TEST spécialisées restent ignorées par leurs conditions de déclenchement. Aucun paiement Stripe LIVE n'a été exécuté.
+## 4.2 Flux économiques en parallèle
+
+- #1007 — décisions commerciales : OPEN, non-draft, sur #1003.
+- #1008 — noyau de politique pure : OPEN, non-draft, empilé sur #1007.
+- #1009 — ADR d'extension du ledger commercial : OPEN, non-draft, empilé sur #1008.
+- Le ledger canonique actuel est booking-scoped ; l'ADR #1009 propose une extension additive, sans deuxième ledger ni booking artificiel.
+- Les entitlements persistants, l'intégration checkout/webhook et les RPC de quotas ne sont pas encore implémentés.
+- Les PR commerciales sont des branches sœurs de #1010 sous #1003 ; respecter leur ordre interne de dépendance et ne pas les fusionner automatiquement.
+
+## 5. Dernière validation CI — 15 décembre 2026
+
+### PR #1003 — fondation des missions personnelles
+HEAD : `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`, OPEN / DRAFT.
+Contrôles terminés avec success sur ce SHA :
+- KLYX E2E
+- KLYX Complete Engine Certification
+- KLYX Golden Path
+- KLYX Performance Certification
+- KLYX Tolgee Catalog Certification
+- KLYX Security Certification
+- KLYX Autonomous Offline Certification
+- KLYX Provider Storage Golden
+
+Les deux contrôles Stripe spécialisés sont **skipped** et ne constituent pas une validation des ventes commerciales KLYX.
+
+### PR #1004 — mobile
+HEAD : `7dea2cb81e956477b603c806b82d5d3633ab5300`, OPEN / DRAFT. Son Mobile CI est success sur ce SHA. Sa base SHA reste ancienne par rapport à #1003 ; réaligner avant fusion.
+
+### PR #1005 — blueprint
+HEAD : `0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec`, OPEN / DRAFT. Aucun workflow retourné au contrôle ; GitHub indiquait mergeable=false. Sa base SHA est ancienne ; réaligner avant fusion.
+
+### PR #1010 — adaptateur de recherche prestataires
+HEAD initial : `40969292d7d976acd8d612026e33c27738d85be9`, OPEN / DRAFT. Aucun workflow retourné sur la branche enfant. Les workflows E2E et Complete Engine filtrent leurs événements pull_request sur une base `main` ; #1010 cible #1003, donc la CI ne se déclenche pas sur cette base. Aucun succès CI n'est présumé ; prévoir un workflow_dispatch sur le SHA exact ou une validation quand la branche ciblera main.
+
+### PR #1007 / #1008 / #1009 — économie
+Restent ouvertes et non fusionnées. Aucun workflow n'était retourné pour leurs HEAD exacts au relevé précédent. Recontrôler l'état et les checks avant revue.
+
+Aucune migration Supabase de mission ou commerciale n'a été appliquée à la production. Aucun paiement Stripe TEST/LIVE ni remboursement n'a été exécuté dans cette tâche.
 
 ## 6. Prochaine action exacte
 
-1. Laisser terminer le run navigateur de la PR documentaire #1006, qui occupe actuellement le groupe E2E partagé.
-2. Déclencher ensuite un nouveau run E2E sur le HEAD actuel de `feat/unified-mission-platform-foundation`.
-3. Vérifier Playwright browser verification et KLYX UX / Visual Certification sur le même SHA.
-4. Si la certification visuelle échoue encore, lire l'artifact de ce nouveau run. Ne modifier le snapshot que si la nouvelle capture démontre un changement visuel intentionnel et approuvé ; ne pas réduire les seuils de comparaison pour masquer le défaut.
-5. Attendre que tous les contrôles requis soient verts sur le HEAD final avant de marquer la PR prête.
+### Missions / assistant
+1. Obtenir et examiner CI sur le HEAD courant de #1010 ; corriger toute régression sur le SHA exact.
+2. Ajouter la persistance privée et durable de l'artefact de recherche, avec ownership compte/workflow, `result_ref`, SHA-256 et lecture serveur autorisée.
+3. Relier cette exécution au worker existant `ops_durable_jobs` par un handler allowlisté `personal_provider_search`, avec idempotence, lease/fencing, retries et payload borné.
+4. Mettre à jour la mission vers `verification` et appeler `klyx_complete_personal_workflow` seulement après relecture de l'artefact et vérification de son empreinte. Un résultat vide doit rester non complété / demander une autre contrainte.
+5. Mettre à jour le dossier et la reprise Web/mobile sur le même contrat.
 
-Après cette validation, reprendre la prochaine évolution fonctionnelle : relier une première action non sensible à un handler explicitement typé sur `ops_durable_jobs`, avec idempotence, permissions, budget, stockage du résultat et preuve vérifiable. Ne jamais marquer la mission terminée avant vérification effective.
+### Économie — en parallèle
+1. Relire l'ADR de #1009 et stabiliser l'extension du ledger canonique.
+2. Générer les futures migrations depuis un clone local exact avec la CLI Supabase du dépôt, puis tester sur PostgreSQL 17 isolé.
+3. Implémenter les entitlements persistants et RPC atomiques ; étendre le webhook Stripe existant ; tester en Stripe TEST.
+
+Les prix et quotas exacts restent non définis ; le comportement d'un job déjà commencé à l'expiration reste à décider. Ne pas créer de seconde queue, de ledger, de webhook endpoint, ni effectuer de migration de production ou d'action financière LIVE.
 
 ## 7. Modèle produit et commercial
 
