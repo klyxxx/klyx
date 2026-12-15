@@ -49,6 +49,6 @@ describe("KLYX public homepage assistant-first UX", () => {
     expect(home).not.toContain('t("roleNote")');
     expect(dictionary).not.toContain("clientNeedService");
     expect(dictionary).not.toContain("providerOfferServices");
-    expect(dictionary).toContain("purchases and subscriptions stay centralized");
+    expect(dictionary).toContain("Purchases and subscriptions remain attached to the main account.");
   });
 });

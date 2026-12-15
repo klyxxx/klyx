@@ -63,7 +63,7 @@ describe("KLYX public page i18n", () => {
 
   it("keeps billing attached to the principal account across profiles", () => {
     expect(translateKlyxPublicHome("fr", "accountDescription")).toContain("achats et abonnements restent rattachés au compte principal");
-    expect(translateKlyxPublicHome("en", "accountDescription")).toContain("purchases and subscriptions remain attached to the main account");
+    expect(translateKlyxPublicHome("en", "accountDescription").toLowerCase()).toContain("purchases and subscriptions remain attached to the main account");
     expect(translateKlyxPublicHome("nl", "accountDescription")).toContain("aankopen en abonnementen blijven gekoppeld aan het hoofdaccount");
     expect(translateKlyxPublicHome("de", "accountDescription")).toContain("Käufe und Abonnements bleiben mit dem Hauptkonto verknüpft");
   });
