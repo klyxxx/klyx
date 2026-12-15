@@ -105,6 +105,13 @@ function publicError(error: unknown): {
     };
   }
 
+  if (code === "KLYX_UNIVERSAL_MEMORY_REQUEST_TOO_LARGE") {
+    return {
+      message: "La requête de mémoire est trop volumineuse.",
+      status: 413,
+    };
+  }
+
   if (
     code.startsWith("KLYX_UNIVERSAL_MEMORY_FIELD_") ||
     code.startsWith("KLYX_UNIVERSAL_MEMORY_LANGUAGE_") ||

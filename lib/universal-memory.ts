@@ -18,7 +18,23 @@ export type UniversalMemoryContext = {
   updatedAt: string | null;
 };
 
-export async function loadUniversalMemoryContext(
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype ||
+      Object.getPrototypeOf(value) === null)
+  );
+}
+
+/**
+ * Reads and audits an authorized memory use in one database transaction.
+ * The RPC locks the profile and preference rows in the same order as consent
+ * updates/revocations, checks the current consent version and writes only
+ * field names to user_memory_events before returning any values.
+ */
+export async function loadAndAuditUniversalMemoryForUse(
   profileId: string
 ): Promise<UniversalMemoryContext> {
   const normalizedProfileId = profileId.trim();
@@ -27,92 +43,58 @@ export async function loadUniversalMemoryContext(
     throw new Error("KLYX_UNIVERSAL_MEMORY_PROFILE_REQUIRED");
   }
 
-  const { data, error } = await supabaseAdmin
-    .from("user_preferences")
-    .select(
-      "universal_memory_enabled, universal_memory, universal_memory_consent_version, universal_memory_consented_at, universal_memory_revoked_at, universal_memory_updated_at"
-    )
-    .eq("user_id", normalizedProfileId)
-    .maybeSingle();
+  const { data, error } = await supabaseAdmin.rpc(
+    "klyx_load_universal_profile_memory_for_use",
+    {
+      p_profile_id: normalizedProfileId,
+    }
+  );
 
   if (error) {
-    throw new Error("KLYX_UNIVERSAL_MEMORY_READ_FAILED", {
+    throw new Error("KLYX_UNIVERSAL_MEMORY_READ_AUDIT_FAILED", {
       cause: error,
     });
   }
 
+  if (!isRecord(data) || typeof data.enabled !== "boolean") {
+    throw new Error("KLYX_UNIVERSAL_MEMORY_READ_RESULT_INVALID");
+  }
+
+  const consentVersion =
+    typeof data.consentVersion === "string" ? data.consentVersion : null;
+  const consentedAt =
+    typeof data.consentedAt === "string" ? data.consentedAt : null;
+  const revokedAt =
+    typeof data.revokedAt === "string" ? data.revokedAt : null;
+  const updatedAt =
+    typeof data.updatedAt === "string" ? data.updatedAt : null;
+
   const enabled =
-    data?.universal_memory_enabled === true &&
-    data?.universal_memory_consent_version ===
-      UNIVERSAL_MEMORY_CONSENT_VERSION &&
-    data?.universal_memory_revoked_at == null;
+    data.enabled === true &&
+    consentVersion === UNIVERSAL_MEMORY_CONSENT_VERSION &&
+    revokedAt === null;
 
   if (!enabled) {
     return {
       enabled: false,
       memory: {},
-      consentVersion: data?.universal_memory_consent_version ?? null,
-      consentedAt: data?.universal_memory_consented_at ?? null,
-      revokedAt: data?.universal_memory_revoked_at ?? null,
-      updatedAt: data?.universal_memory_updated_at ?? null,
+      consentVersion,
+      consentedAt,
+      revokedAt,
+      updatedAt,
     };
   }
 
-  const parsed = parseUniversalMemoryRecord(data?.universal_memory ?? {});
+  const parsed = parseUniversalMemoryRecord(data.memory ?? {});
 
   return {
     enabled: true,
     memory: parsed.memory,
-    consentVersion: data?.universal_memory_consent_version ?? null,
-    consentedAt: data?.universal_memory_consented_at ?? null,
+    consentVersion,
+    consentedAt,
     revokedAt: null,
-    updatedAt: data?.universal_memory_updated_at ?? null,
+    updatedAt,
   };
-}
-
-export async function recordUniversalMemoryUsage(input: {
-  profileId: string;
-  surface: "assistant_mission";
-  usedFields: readonly UniversalMemoryField[];
-}): Promise<void> {
-  const allowedFields = new Set([
-    "preferred_language",
-    "response_style",
-    "home_city",
-    "preferred_currency",
-    "preferred_units",
-  ]);
-
-  const usedFields = [
-    ...new Set(
-      input.usedFields.filter((field) => allowedFields.has(field))
-    ),
-  ];
-
-  if (!input.profileId.trim() || usedFields.length === 0) {
-    return;
-  }
-
-  const { error } = await supabaseAdmin
-    .from("user_memory_events")
-    .insert({
-      user_id: input.profileId,
-      event_type: "universal_memory_used",
-      event_key: input.surface,
-      event_value: {
-        schema_version: 1,
-        surface: input.surface,
-        used_fields: usedFields,
-      },
-      confidence: 1,
-      source: "system",
-    });
-
-  if (error) {
-    throw new Error("KLYX_UNIVERSAL_MEMORY_AUDIT_FAILED", {
-      cause: error,
-    });
-  }
 }
 
 export function buildUniversalMemoryApplication(

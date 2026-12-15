@@ -77,7 +77,7 @@
     "desktopClient": "pending",
     "productionMigrationsApplied": false,
     "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
-    "universalMemory": "Universal profile memory v1 implemented in lib/universal-memory-contract.ts and lib/universal-memory.ts. Extends the existing profile-scoped user_preferences row and user_memory_events journal; no second memory table. Consent is explicit, versioned, and disabled by default. Exactly five allowlisted short preferences are accepted. Universal API /api/memory/universal works for authenticated client/provider profiles. Personal mission LLM calls receive preferences only when consent is active, the current user message explicitly requests memory reuse, and the LLM provider is enabled. Field-use audit is written before provider transmission and stores field names only; audit failure blocks release. Revocation clears stored preferences and inserts the audit event in one RPC transaction. Settings UI: /settings/memory. Legacy client_memory_profiles remain separate. Migration is proposed in PR 1003 only and has not been applied to production.",
+    "universalMemory": "Consent-aware per-profile memory is implemented using the existing user_preferences row and user_memory_events journal. The allowlist is limited to five bounded preferences. API PATCH/DELETE uses klyx_set_universal_profile_memory with atomic update/revocation audit. Personal-mission memory reads and field-only use audit are now combined in klyx_load_universal_profile_memory_for_use, which locks profile and preference rows in the same order as the mutation RPC, validates current consent, writes only field names, and returns memory values only on successful consent. The client sends them to the LLM only when the user explicitly asks to reuse preferences and the provider is enabled. Migration remains PR-only.",
     "activeProductLanguage": "fr-only",
     "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
     "missionWorkerScheduler": "Separate ops_mission_runtime_scheduler and POST /api/ops/mission-runtime-tick route added. Scheduler disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. Migration is proposed in PR only and is not applied in production.",
@@ -115,8 +115,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Implement the read-only web research worker for personal missions, with source URLs/titles/published dates, source snapshots, bounded retrieval, provider cost limits and independent evidence verification.",
-    "followingTask": "Persist reusable mission research artifacts with access control, fingerprints and retention metadata; then extend the dispatcher only to capabilities with a certified typed worker, permissions, budget enforcement and verification receipts.",
+    "task": "Finish the read-only web research worker for personal missions, with verified source evidence, bounded retrieval, cost ceilings and an auditable result receipt.",
+    "followingTask": "Persist reusable mission research artifacts with access control, fingerprints and retention metadata; then expand the dispatcher only to certified typed workers.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",

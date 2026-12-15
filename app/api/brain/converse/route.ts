@@ -38,8 +38,7 @@ import {
 } from "@/lib/klyx-ai";
 import {
   buildUniversalMemoryApplication,
-  loadUniversalMemoryContext,
-  recordUniversalMemoryUsage,
+  loadAndAuditUniversalMemoryForUse,
 } from "@/lib/universal-memory";
 import {
   universalMemoryFieldLabels,
@@ -513,20 +512,15 @@ export async function POST(request: Request) {
       wantsUniversalMemory(message) &&
       isKlyxAiEnabled()
     ) {
-      const memoryContext = await loadUniversalMemoryContext(
+      // The database RPC checks consent and writes the field-only usage
+      // audit atomically before any preference values reach the LLM provider.
+      const memoryContext = await loadAndAuditUniversalMemoryForUse(
         canonicalProfile.id
       );
       const memoryApplication =
         buildUniversalMemoryApplication(memoryContext);
 
       if (memoryApplication.usedFields.length > 0) {
-        // Record the exact fields before releasing their values to the LLM.
-        // If the audit write fails, the preferences are not sent.
-        await recordUniversalMemoryUsage({
-          profileId: canonicalProfile.id,
-          surface: "assistant_mission",
-          usedFields: memoryApplication.usedFields,
-        });
         missionMemorySummary = memoryApplication.summary;
         missionMemoryFields = memoryApplication.usedFields;
       }

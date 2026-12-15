@@ -11,6 +11,9 @@ describe("KLYX universal profile memory integration", () => {
     const migration = read(
       "supabase/migrations/20261215110000_klyx_universal_profile_memory.sql"
     );
+    const useMigration = read(
+      "supabase/migrations/20261215120000_klyx_universal_memory_atomic_use.sql"
+    );
 
     expect(migration).toContain("alter table public.user_preferences");
     expect(migration).toContain(
@@ -30,6 +33,26 @@ describe("KLYX universal profile memory integration", () => {
     );
     expect(migration).not.toMatch(/create\s+table\s+public\.(?:universal_)?memory/i);
     expect(migration).not.toContain("grant select on table public.user_preferences");
+    expect(useMigration).toContain(
+      "create or replace function public.klyx_load_universal_profile_memory_for_use"
+    );
+    expect(useMigration).toContain("from public.profiles");
+    expect(useMigration).toContain("from public.user_preferences");
+    expect(useMigration).toContain("for update");
+    expect(useMigration).toContain("insert into public.user_memory_events");
+    expect(useMigration).toContain("'used_fields', to_jsonb(v_fields)");
+    const useAuditStart = useMigration.indexOf(
+      "insert into public.user_memory_events"
+    );
+    const useAuditEnd = useMigration.indexOf(
+      "return jsonb_build_object",
+      useAuditStart
+    );
+    const useAuditBlock = useMigration.slice(useAuditStart, useAuditEnd);
+    expect(useAuditBlock).not.toContain("v_memory");
+    expect(useMigration).toContain(
+      "grant execute on function public.klyx_load_universal_profile_memory_for_use"
+    );
   });
 
   it("keeps memory values profile-scoped and disabled without the current consent version", () => {
@@ -39,11 +62,18 @@ describe("KLYX universal profile memory integration", () => {
     const migration = read(
       "supabase/migrations/20261215110000_klyx_universal_profile_memory.sql"
     );
+    const useMigration = read(
+      "supabase/migrations/20261215120000_klyx_universal_memory_atomic_use.sql"
+    );
 
-    expect(adapter).toContain('.from("user_preferences")');
-    expect(adapter).toContain('.eq("user_id", normalizedProfileId)');
-    expect(adapter).toContain("universal_memory_enabled === true");
+    expect(adapter).toContain(
+      '"klyx_load_universal_profile_memory_for_use"'
+    );
+    expect(adapter).not.toContain('.from("user_preferences")');
+    expect(adapter).toContain("data.enabled === true");
     expect(adapter).toContain("UNIVERSAL_MEMORY_CONSENT_VERSION");
+    expect(useMigration).toContain("where id = p_profile_id");
+    expect(useMigration).toContain("where user_id = p_profile_id");
     expect(route).toContain("getAuthenticatedProfile(request)");
     expect(route).not.toContain('requireAccountType(profile, "client")');
     expect(route).toContain("parseUniversalMemoryUpdate");
@@ -52,6 +82,10 @@ describe("KLYX universal profile memory integration", () => {
     expect(route).toContain("MAX_REQUEST_BYTES");
     expect(migration).toContain("universal_memory_revoked_at is null");
     expect(migration).toContain("not universal_memory_enabled");
+    expect(route).toContain(
+      'code === "KLYX_UNIVERSAL_MEMORY_REQUEST_TOO_LARGE"'
+    );
+    expect(route).toContain("status: 413");
   });
 
   it("clears the universal memory and writes its revocation audit in one RPC transaction", () => {
@@ -84,15 +118,36 @@ describe("KLYX universal profile memory integration", () => {
     const route = read("app/api/brain/converse/route.ts");
     const ai = read("lib/klyx-ai.ts");
     const adapter = read("lib/universal-memory.ts");
+    const useMigration = read(
+      "supabase/migrations/20261215120000_klyx_universal_memory_atomic_use.sql"
+    );
 
     expect(route).toContain("wantsUniversalMemory(message)");
     expect(route).toContain("isKlyxAiEnabled()");
-    expect(route).toContain("loadUniversalMemoryContext");
+    expect(route).toContain("loadAndAuditUniversalMemoryForUse");
     expect(route).toContain("buildUniversalMemoryApplication");
-    expect(route).toContain("recordUniversalMemoryUsage");
+    expect(route).not.toContain("recordUniversalMemoryUsage");
     expect(route).toContain("memorySummary: missionMemorySummary");
+    expect(adapter).toContain(
+      '"klyx_load_universal_profile_memory_for_use"'
+    );
+    expect(adapter).not.toContain('.from("user_memory_events")');
+    expect(useMigration).toContain("from public.profiles");
+    expect(useMigration).toContain("from public.user_preferences");
+    expect(useMigration).toContain("for update");
+    expect(useMigration).toContain("insert into public.user_memory_events");
+    expect(useMigration).toContain("'used_fields', to_jsonb(v_fields)");
+    const useAuditStart = useMigration.indexOf(
+      "insert into public.user_memory_events"
+    );
+    const useAuditEnd = useMigration.indexOf(
+      "return jsonb_build_object",
+      useAuditStart
+    );
+    const useAuditBlock = useMigration.slice(useAuditStart, useAuditEnd);
+    expect(useAuditBlock).not.toContain("v_memory");
 
-    const auditIndex = route.indexOf("await recordUniversalMemoryUsage");
+    const auditIndex = route.indexOf("await loadAndAuditUniversalMemoryForUse");
     const llmIndex = route.indexOf(
       "personalMissionTurn = await generateKlyxPersonalMissionTurn"
     );
