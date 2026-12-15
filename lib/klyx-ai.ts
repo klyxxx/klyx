@@ -3,6 +3,7 @@ import "server-only";
 import {
   getKlyxLlmProvider,
 } from "@/lib/brain/llm/provider";
+import type { KlyxLlmRequest } from "@/lib/brain/llm/contracts";
 import { listKlyxCapabilities } from "@/lib/brain/capabilities/registry";
 import { routeAssistantIntent } from "@/lib/assistant-intent-router";
 import {
@@ -31,6 +32,11 @@ type GenerateReplyInput = {
   }>;
   purpose?: "information" | "personal_mission";
 };
+
+
+async function generateWithKlyxLlm(request: KlyxLlmRequest) {
+  return getKlyxLlmProvider().generate({ ...request });
+}
 
 const KLYX_SYSTEM_PROMPT = `
 Tu es la voix conversationnelle officielle de KLYX.
@@ -232,8 +238,7 @@ export async function generateKlyxAiReply(
 
   try {
     const response =
-      await getKlyxLlmProvider()
-        .generate({
+      await generateWithKlyxLlm({
           messages: [
             {
               role: "system",
@@ -409,7 +414,7 @@ export async function generateKlyxPersonalMissionTurn(input: {
   ].join("\n");
 
   try {
-    const response = await getKlyxLlmProvider().generate({
+    const response = await generateWithKlyxLlm({
       messages: [
         {
           role: "system",

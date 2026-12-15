@@ -67,7 +67,8 @@ describe("KLYX personal mission first vertical", () => {
     );
     expect(assistantWorkflow).toContain('(mode === "request" || mode === "personal")');
     expect(route).toContain('route.intent === "personal_task"');
-    expect(route).toContain('purpose: "personal_mission"');
+    expect(route).toContain("generateKlyxPersonalMissionTurn");
+    expect(ai).toContain('purpose === "personal_mission"');
     expect(route).toContain("conversationHistory: conversationState?.history ?? []");
     expect(route).toContain("missionObjective: message");
     expect(conversation).toContain("history: ConversationHistoryRow[]");
