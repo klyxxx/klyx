@@ -152,9 +152,12 @@
       "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
     },
     "pr1010": {
-      "head": "40969292d7d976acd8d612026e33c27738d85be9",
+      "headAtInitialPR": "40969292d7d976acd8d612026e33c27738d85be9",
       "state": "open-draft",
-      "workflowRuns": "none returned at initial check"
+      "targetBranch": "feat/unified-mission-platform-foundation",
+      "workflowRuns": "none returned",
+      "reason": "KLYX E2E and Complete Engine pull_request triggers filter on base branch main; this child PR targets #1003 feature branch",
+      "validation": "not run; no success or failure may be inferred"
     },
     "pr1007": "open, non-draft; economic decisions PR",
     "pr1008": "open, non-draft; pure commercial access policy helpers",
