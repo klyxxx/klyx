@@ -193,7 +193,20 @@ UX direction:
 - Make principal account/profile context explicit at every boundary.
 - Separate model planning from deterministic business decisions.
 - Add typed objective/constraint contracts and structured clarification.
-- Current partial delivery: fixed workflow repository operations are now bound through the typed capability registry. Universal memory access remains to be implemented.
+- Current delivery: fixed workflow repository operations are bound through the typed capability registry. Universal profile memory v1 is also delivered and integrated with personal missions.
+
+### Universal profile memory v1 — implemented
+
+- The implementation extends the existing profile row in public.user_preferences and the append-only public.user_memory_events journal. It does not create another memory table.
+- Consent is explicit, profile-scoped, versioned and disabled by default. The current schema stores only preferred_language, response_style, home_city, preferred_currency and preferred_units.
+- Free-form notes, household/client-specific data, exact addresses, secrets and arbitrary instruction text are not accepted by the universal contract.
+- The server-only adapter filters reads by the authenticated profile. The universal API works for client and provider profiles.
+- Preference update, consent state and its audit event are committed in one security-definer RPC transaction. Revocation empties the memory and records the revocation event atomically.
+- Usage events record only the names of fields released to the assistant, the surface and schema version; they never copy preference values.
+- Personal-mission planning only reads memory when consent is active, the current user message explicitly asks KLYX to reuse preferences, and the LLM provider is enabled. The usage audit is written before the values enter the model request; audit failure blocks the request.
+- Memory values are untrusted user data carried in the user message, not system instructions. They cannot confer permissions or execution authority.
+- Settings surface: /settings/memory. Legacy client memory remains separate and unchanged.
+- The migration is proposed in PR #1003 and will be run in isolated CI. It has not been applied to production.
 
 ### C. Universal capability/execution substrate
 - [x] Define the initial registry contract and server-side handler allowlist.
@@ -235,4 +248,4 @@ UX direction:
 - No arbitrary prompt-to-code execution.
 - No provider-search handler as the next product milestone.
 - No uncontrolled autonomous spending.
-- No production migration, deployment or Stripe LIVE operation without explicit authorization.
+- Production migrations and deployments may be performed when needed after the exact HEAD is CI-green, the migration is reviewed, backup/rollback is defined, and post-deploy smoke checks and monitoring are ready. Stripe LIVE remains a separate financial activation gate.

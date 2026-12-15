@@ -33,6 +33,7 @@ export type KlyxTurnModel = {
       capabilityStatus: "integrated" | "planned";
     }>;
   };
+  memoryMessage?: string;
 };
 
 export type ReadyTurnModel = {
@@ -65,12 +66,14 @@ export function KlyxTurn({
   action,
   mission,
   missionPlan,
+  memoryMessage,
 }: {
   content: string;
   variant?: KlyxTurnModel["variant"];
   action?: AssistantAction;
   mission?: KlyxTurnModel["mission"];
   missionPlan?: KlyxTurnModel["missionPlan"];
+  memoryMessage?: string;
 }) {
   if (variant === "thinking") {
     return (
@@ -88,6 +91,11 @@ export function KlyxTurn({
         <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-border/70 px-3 py-1 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
           <span>{mission.label} · {mission.status}</span>
+        </p>
+      )}
+      {memoryMessage && (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+          {memoryMessage}
         </p>
       )}
       {missionPlan && (

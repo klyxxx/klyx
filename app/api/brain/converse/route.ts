@@ -34,7 +34,17 @@ import { parseBrainRespondRequest } from "@/lib/brain/respond-http-boundary";
 import {
   generateKlyxAiReply,
   generateKlyxPersonalMissionTurn,
+  isKlyxAiEnabled,
 } from "@/lib/klyx-ai";
+import {
+  buildUniversalMemoryApplication,
+  loadUniversalMemoryContext,
+  recordUniversalMemoryUsage,
+} from "@/lib/universal-memory";
+import {
+  universalMemoryFieldLabels,
+  wantsUniversalMemory,
+} from "@/lib/universal-memory-contract";
 import { isKlyxAssistantMessageTooLong } from "@/lib/klyx-assistant-message-limits";
 import { localizeKlyxGroundedAction } from "@/lib/klyx-grounded-action-i18n";
 import { getServerKlyxLocale } from "@/lib/klyx-server-i18n";
@@ -493,6 +503,35 @@ export async function POST(request: Request) {
       }
     }
 
+    let missionMemorySummary: string[] = [];
+    let missionMemoryFields: import("@/lib/universal-memory-contract").UniversalMemoryField[] = [];
+
+    if (
+      route.intent === "personal_task" &&
+      workflow?.mode === "personal" &&
+      workflow.currentStep === "comprehension" &&
+      wantsUniversalMemory(message) &&
+      isKlyxAiEnabled()
+    ) {
+      const memoryContext = await loadUniversalMemoryContext(
+        canonicalProfile.id
+      );
+      const memoryApplication =
+        buildUniversalMemoryApplication(memoryContext);
+
+      if (memoryApplication.usedFields.length > 0) {
+        // Record the exact fields before releasing their values to the LLM.
+        // If the audit write fails, the preferences are not sent.
+        await recordUniversalMemoryUsage({
+          profileId: canonicalProfile.id,
+          surface: "assistant_mission",
+          usedFields: memoryApplication.usedFields,
+        });
+        missionMemorySummary = memoryApplication.summary;
+        missionMemoryFields = memoryApplication.usedFields;
+      }
+    }
+
     let reply = "";
     let aiMode: "openai" | "fallback" = "fallback";
     let personalMissionTurn:
@@ -530,6 +569,7 @@ export async function POST(request: Request) {
           firstName: canonicalProfile.firstName || undefined,
           conversationHistory: conversationState?.history ?? [],
           authoritativeObjective: authoritativeMissionObjective ?? undefined,
+          memorySummary: missionMemorySummary,
         });
         reply = personalMissionTurn.reply;
         aiMode = personalMissionTurn.mode;
@@ -578,6 +618,15 @@ export async function POST(request: Request) {
 
     if (workflow) {
       payload.workflow = workflow;
+    }
+
+    if (missionMemoryFields.length > 0) {
+      payload.memoryUsed = true;
+      payload.memoryFields = missionMemoryFields;
+      payload.memoryMessage =
+        "J’ai repris tes préférences enregistrées : " +
+        universalMemoryFieldLabels(missionMemoryFields).join(", ") +
+        ".";
     }
 
     await appendAssistantExchange({

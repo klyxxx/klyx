@@ -14,7 +14,7 @@
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headShaBeforeDocumentationCommit": "757ebd4803ce69f5e242add4ed667d145a8fc5d0",
+    "headShaBeforeDocumentationCommit": "1533676dd235e52e5698dc346fc57bb2b11eca27",
     "merged": false
   },
   "product": {
@@ -77,7 +77,7 @@
     "desktopClient": "pending",
     "productionMigrationsApplied": false,
     "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
-    "universalMemory": "Not integrated into personal missions. user_preferences is a profile-scoped server-only store; existing client-memory-context also reads client-specific memory and must not be used by universal missions without a neutral consent-aware adapter.",
+    "universalMemory": "Universal profile memory v1 implemented in lib/universal-memory-contract.ts and lib/universal-memory.ts. Extends the existing profile-scoped user_preferences row and user_memory_events journal; no second memory table. Consent is explicit, versioned, and disabled by default. Exactly five allowlisted short preferences are accepted. Universal API /api/memory/universal works for authenticated client/provider profiles. Personal mission LLM calls receive preferences only when consent is active, the current user message explicitly requests memory reuse, and the LLM provider is enabled. Field-use audit is written before provider transmission and stores field names only; audit failure blocks release. Revocation clears stored preferences and inserts the audit event in one RPC transaction. Settings UI: /settings/memory. Legacy client_memory_profiles remain separate. Migration is proposed in PR 1003 only and has not been applied to production.",
     "activeProductLanguage": "fr-only",
     "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
     "missionWorkerScheduler": "Separate ops_mission_runtime_scheduler and POST /api/ops/mission-runtime-tick route added. Scheduler disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. Migration is proposed in PR only and is not applied in production.",
@@ -101,11 +101,11 @@
     "arbitraryPromptToActionDispatch": false,
     "automaticSensitiveExecutionAllowed": false,
     "verifiedEvidenceRequiredForMissionCompletion": true,
-    "productionMigrationsRequireExplicitApproval": true,
-    "productionDeploymentsRequireExplicitApproval": true,
     "stripeLiveRequiresExplicitApproval": true,
     "noUnapprovedRecurringSpend": true,
-    "legacyDataDeletionRequiresConsumerAudit": true
+    "legacyDataDeletionRequiresConsumerAudit": true,
+    "productionMigrationsRequireValidatedReleaseGate": true,
+    "productionDeploymentsRequireValidatedReleaseGate": true
   },
   "verificationCommands": [
     "npm.cmd test",
@@ -115,14 +115,14 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Complete CI certifications for the personal mission conversation-plan integration on the exact current branch HEAD; fix all failures before progressing.",
-    "followingTask": "Build a consent-aware, profile-scoped universal memory adapter with explicit opt-in and field-level use audit. Then implement the read-only web research worker with source evidence, artifact controls and measured external cost limits.",
+    "task": "Implement the read-only web research worker for personal missions, with source URLs/titles/published dates, source snapshots, bounded retrieval, provider cost limits and independent evidence verification.",
+    "followingTask": "Persist reusable mission research artifacts with access control, fingerprints and retention metadata; then extend the dispatcher only to capabilities with a certified typed worker, permissions, budget enforcement and verification receipts.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",
       "Do not treat planned capabilities as executable before handlers, permissions, cost controls and verification exist.",
       "Do not delete legacy data or migrations before a full consumer audit.",
-      "Do not apply production migrations or deploy production.",
+      "Do not apply a production migration or deployment until the exact candidate HEAD is CI-green, migration review and backup/rollback are complete, and post-deployment checks are ready.",
       "Do not activate Stripe LIVE or unapproved paid providers."
     ]
   },

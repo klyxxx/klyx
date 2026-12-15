@@ -74,6 +74,9 @@ type BrainMissionPlan = {
 type BrainPayload = {
   workflow?: BrainWorkflow | null;
   missionPlan?: BrainMissionPlan | null;
+  memoryUsed?: boolean;
+  memoryFields?: string[];
+  memoryMessage?: string | null;
   serviceSlug?: string | null;
   city?: string | null;
   date?: string | null;
@@ -723,6 +726,10 @@ export default function AssistantThread() {
             action,
             mission,
             missionPlan: nextPayload?.missionPlan ?? undefined,
+            memoryMessage:
+              nextPayload?.memoryUsed === true
+                ? nextPayload.memoryMessage ?? undefined
+                : undefined,
           });
         }
 
@@ -899,6 +906,7 @@ export default function AssistantThread() {
                       action={turn.action}
                       mission={turn.mission}
                       missionPlan={turn.missionPlan}
+                      memoryMessage={turn.memoryMessage}
                     />
                   )}
                 </li>

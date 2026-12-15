@@ -106,6 +106,20 @@ Le plan universel v1 est maintenant intégré au parcours conversationnel des mi
 - Le parcours conversationnel n'appelle ni le dispatcher ni le worker. Aucune action externe, publication, réservation ou dépense n'est lancée automatiquement.
 - Sans fournisseur LLM autorisé, ou si la réponse structurée est invalide, KLYX reste en clarification et ne persiste aucun plan.
 
+
+### Mémoire universelle de profil v1 — livrée
+
+- La mémoire universelle réutilise la ligne profil de public.user_preferences et le journal public.user_memory_events. Aucune deuxième table de mémoire n'est créée.
+- La mémoire est désactivée par défaut. Le consentement explicite est enregistré avec la version klyx-universal-memory-v1, les dates de consentement et de révocation.
+- Le contrat n'accepte que cinq préférences courtes : langue, style de réponse, ville habituelle, devise et unités. Les notes libres, données de foyer, adresses exactes, secrets et instructions arbitraires sont refusés.
+- Les lectures restent server-only et filtrées par le profil authentifié. L'API universelle accepte tous les profils, client ou prestataire ; elle n'utilise pas l'ancien adaptateur mémoire client.
+- PATCH et DELETE passent par klyx_set_universal_profile_memory. L'écriture des préférences, l'état de consentement et l'événement de création/modification/révocation sont atomiques. La révocation vide les préférences dans la même transaction.
+- L'audit d'utilisation écrit uniquement les noms de champs transmis, la surface et la version de schéma ; il ne copie aucune valeur de mémoire.
+- Les missions personnelles ne chargent la mémoire que si le consentement est actif, si le message demande explicitement de reprendre les préférences et si le fournisseur LLM est autorisé. L'événement d'utilisation est écrit avant l'envoi au modèle ; un échec d'audit empêche la transmission.
+- Les valeurs mémorisées sont sérialisées comme données utilisateur non fiables dans le message utilisateur. Elles ne deviennent jamais des instructions système, des permissions ou des faits d'exécution.
+- L'interface de contrôle est disponible dans /settings/memory et liée depuis Settings. Les anciennes préférences client/prestataire restent séparées et inchangées.
+- La migration est proposée dans cette PR et testée par CI isolée ; elle n'est pas appliquée en production.
+
 ## 6. Modèle économique cible — non encore livré
 
 Hypothèses à construire et valider :
@@ -137,7 +151,8 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 - Pas de mission terminée sans preuve vérifiée.
 - Confirmation explicite avant réservation, paiement, publication, engagement juridique, annulation financière ou autre action sensible.
 - Les autorités Booking, Ledger, Settlement, Risk et KYC restent propriétaires de leurs données jusqu'à migration auditée.
-- Aucune migration Supabase en production, aucun déploiement production ni paiement Stripe LIVE sans autorisation explicite.
+- Les migrations Supabase et déploiements production peuvent être exécutés lorsqu'ils sont nécessaires à une release validée : CI verte sur le HEAD exact, revue de migration, sauvegarde et rollback définis, smoke tests et surveillance. La migration mémoire de cette PR reste proposée et non appliquée en production.
+- Stripe LIVE reste une autorisation financière distincte ; aucune activation ou dépense LIVE n'est incluse dans cette séquence.
 - Aucun secret dans le code, les logs, les tests ou les documents.
 
 ## 8.1 Langues — périmètre de livraison
@@ -150,13 +165,12 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 
 ## 9. Prochaine séquence
 
-1. Terminer les certifications CI sur le HEAD exact du nouveau dispatcher ; corriger tout échec et ne pas déclarer la branche prête avant le verdict complet.
-2. Construire une mémoire universelle neutre, par profil, explicitement activée à la demande et journalisant les champs utilisés.
-3. Ajouter le worker de recherche web en lecture seule, avec sources, artefacts contrôlés, coûts mesurés et vérification indépendante ; ne pas réactiver de recherche de prestataires marketplace.
-4. Étendre le dispatcher par capacités, une par une, seulement après handler typé, permissions, coût, confirmation et preuve de résultat.
-5. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
-6. Ajouter reprise/parité mobile ; préparer ensuite desktop.
-7. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
+1. Construire le worker de recherche web en lecture seule, avec sources datées, artefacts contrôlés, coûts mesurés et vérification indépendante ; ne pas réactiver la recherche de prestataires marketplace.
+2. Ajouter la preuve de provenance et la persistance d'artefacts réutilisables dans les missions, puis les contrôles de replay/idempotence et l'escalade Human Ops.
+3. Étendre le dispatcher capacité par capacité, uniquement après handler typé, permissions, coût, confirmation et preuve de résultat.
+4. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
+5. Ajouter reprise/parité mobile ; préparer ensuite desktop.
+6. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
 
 ## 10. Validation Windows
 
