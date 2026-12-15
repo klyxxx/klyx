@@ -133,7 +133,7 @@ HEAD : `7dea2cb81e956477b603c806b82d5d3633ab5300`, OPEN / DRAFT. Son Mobile CI e
 HEAD : `0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec`, OPEN / DRAFT. Aucun workflow retourné au contrôle ; GitHub indiquait mergeable=false. Sa base SHA est ancienne ; réaligner avant fusion.
 
 ### PR #1010 — adaptateur de recherche prestataires
-HEAD initial : `40969292d7d976acd8d612026e33c27738d85be9`, OPEN / DRAFT. Aucun workflow retourné lors du contrôle initial ; aucun succès CI n'est présumé.
+HEAD initial : `40969292d7d976acd8d612026e33c27738d85be9`, OPEN / DRAFT. Aucun workflow retourné sur la branche enfant. Les workflows E2E et Complete Engine filtrent leurs événements pull_request sur une base `main` ; #1010 cible #1003, donc la CI ne se déclenche pas sur cette base. Aucun succès CI n'est présumé ; prévoir un workflow_dispatch sur le SHA exact ou une validation quand la branche ciblera main.
 
 ### PR #1007 / #1008 / #1009 — économie
 Restent ouvertes et non fusionnées. Aucun workflow n'était retourné pour leurs HEAD exacts au relevé précédent. Recontrôler l'état et les checks avant revue.
