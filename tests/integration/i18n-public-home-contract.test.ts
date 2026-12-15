@@ -78,7 +78,7 @@ describe("KLYX full public homepage i18n contract", () => {
     expect(helper).toContain(
       "les achats et abonnements restent rattachés au compte principal"
     );
-    expect(helper).toContain("purchases and subscriptions stay centralized");
+    expect(helper).toContain("Purchases and subscriptions remain attached to the main account.");
   });
 
   it("localizes PWA button states without changing installation mechanics", () => {
