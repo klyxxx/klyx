@@ -52,9 +52,9 @@ PR : https://github.com/klyxxx/klyx/pull/1003
 Titre : **Start KLYX personal mission experience**  
 État lors de la dernière vérification : ouverte, en brouillon, non fusionnée.  
 Branche : `feat/unified-mission-platform-foundation`  
-HEAD vérifié sur la PR #1003 : `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`
+HEAD vérifié sur la PR #1003 : `89212ecadfc378ceb9f863d4a1a15d020cf57deb`
 
-La PR contient 21 fichiers modifiés et une première tranche applicative de la nouvelle expérience :
+La PR contient une première tranche applicative de la nouvelle expérience ; son HEAD actuel inclut également l'ajustement des déclencheurs CI pour la branche enfant #1010 :
 - ajoute l'intention `personal_task` au routeur d'intentions ;
 - étend le workflow Supabase existant au mode `personal` ;
 - persiste la mission et son parcours intention → compréhension → plan → exécution → vérification → clôture ;
@@ -85,9 +85,9 @@ La PR n'est donc pas le produit KLYX complet. C'est la première tranche persist
 PR : https://github.com/klyxxx/klyx/pull/1010  
 Titre : **feat: add personal provider search adapter**  
 Branche : `feat/klyx-personal-provider-search-adapter`  
-Base : `feat/unified-mission-platform-foundation`, SHA `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`  
-HEAD au relevé initial : `40969292d7d976acd8d612026e33c27738d85be9`  
-État : OPEN, DRAFT, non fusionnée ; GitHub indiquait `mergeable=true` après création.
+Base de branche réellement observée : `feat/unified-mission-platform-foundation`, HEAD `89212ecadfc378ceb9f863d4a1a15d020cf57deb`  
+HEAD de code vérifié avant la mise à jour documentaire : `9e9204308b07aaa6174e6cb354c462c7450cacf0`  
+État : OPEN, DRAFT, non fusionnée. Comparaison Git : 14 commits en avance, zéro en retard par rapport à la base. L'API PR exposait encore un ancien base SHA et `mergeable=false` lors de la dernière lecture ; recontrôler cette métadonnée après recalcul GitHub.
 
 Cette tranche :
 - extrait `searchProviders(filters)` du cœur de route pour que l'API existante et le futur worker réutilisent le même moteur ;
@@ -97,9 +97,18 @@ Cette tranche :
 - limite le résultat privé à 12 fiches projetées sans prénom, nom ni avatar ;
 - produit une empreinte SHA-256 déterministe ;
 - distingue `results` et `no_results` ; une recherche sans résultat n'est pas artificiellement transformée en réussite de mission ;
-- ajoute tests unitaires et contrat d'intégration.
+- ajoute `lib/brain/orchestrator/personal-mission-result-store.ts`, un dépôt privé dédié qui écrit sous `personal-mission-results/{accountId}/{workflowId}/{jobId}.json`, avec upload immuable, relecture et recalcul de l'empreinte ;
+- ajoute `tests/unit/personal-provider-search.test.ts`, `tests/integration/personal-provider-search-contract.test.ts` et `tests/unit/personal-mission-result-store.test.ts`.
 
-**Limites non masquées :** ce n'est pas encore le worker `personal_provider_search` complet. L'adaptateur n'enfile pas de job, ne persiste pas encore un artefact privé, ne fournit pas de `result_ref` durable et n'appelle pas la RPC de clôture. Aucune migration n'a été créée ou appliquée. Les checks CI n'étaient pas encore retournés pour le HEAD initial de #1010.
+**Limites non masquées :**
+- le code de stockage est prêt, mais la migration créant le bucket privé n'est pas encore créée ; ne pas appeler le store tant que ce bucket n'existe pas ;
+- aucun handler `personal_provider_search` n'est encore raccordé à `ops_durable_jobs` ; aucun job n'est enqueued/traité ;
+- aucun `result_ref` n'est encore enregistré dans la queue, aucun read-back n'est relié au reçu de vérification et aucune clôture end-to-end n'est branchée ;
+- aucun endpoint utilisateur ne transforme encore des filtres structurés confirmés en action durable ;
+- la recherche sans résultat doit rester non complétée et demander une nouvelle contrainte ;
+- aucune migration ou mutation de production n'a été effectuée.
+
+Les deux workflows ont été ajustés dans #1003 pour accepter la branche cible enfant. Sur le HEAD de code #1010 ci-dessus, Complete Engine est en cours et E2E est en attente de sérialisation des tests authentifiés. Ces statuts ne sont pas des succès.
 
 ## 4.2 Flux économiques en parallèle
 
@@ -113,9 +122,9 @@ Cette tranche :
 ## 5. Dernière validation CI — 15 décembre 2026
 
 ### PR #1003 — fondation des missions personnelles
-HEAD : `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`, OPEN / DRAFT.
-Contrôles terminés avec success sur ce SHA :
-- KLYX E2E
+HEAD : `89212ecadfc378ceb9f863d4a1a15d020cf57deb`, OPEN / DRAFT.
+
+Terminés avec success sur ce SHA :
 - KLYX Complete Engine Certification
 - KLYX Golden Path
 - KLYX Performance Certification
@@ -124,30 +133,38 @@ Contrôles terminés avec success sur ce SHA :
 - KLYX Autonomous Offline Certification
 - KLYX Provider Storage Golden
 
-Les deux contrôles Stripe spécialisés sont **skipped** et ne constituent pas une validation des ventes commerciales KLYX.
+KLYX E2E est encore en cours sur ce SHA. Les deux contrôles Stripe spécialisés sont **skipped** et ne constituent pas une validation des ventes commerciales KLYX.
+
+### PR #1010 — adaptateur et stockage des résultats
+HEAD de code vérifié : `9e9204308b07aaa6174e6cb354c462c7450cacf0`, OPEN / DRAFT.
+- KLYX Complete Engine Certification : `in_progress` (run 49447965773).
+- KLYX E2E : `pending` (run 49447965772).
+- E2E est sérialisé avec la suite authentifiée #1003 qui utilise un compte de test partagé. Ne pas traiter pending/in_progress comme success.
+- La comparaison des branches indique 14 commits ahead, 0 behind. La vue PR peut conserver un ancien base SHA ; vérifier l'état GitHub recalculé.
 
 ### PR #1004 — mobile
 HEAD : `7dea2cb81e956477b603c806b82d5d3633ab5300`, OPEN / DRAFT. Son Mobile CI est success sur ce SHA. Sa base SHA reste ancienne par rapport à #1003 ; réaligner avant fusion.
 
 ### PR #1005 — blueprint
-HEAD : `0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec`, OPEN / DRAFT. Aucun workflow retourné au contrôle ; GitHub indiquait mergeable=false. Sa base SHA est ancienne ; réaligner avant fusion.
-
-### PR #1010 — adaptateur de recherche prestataires
-HEAD initial : `40969292d7d976acd8d612026e33c27738d85be9`, OPEN / DRAFT. Aucun workflow retourné sur la branche enfant. Les workflows E2E et Complete Engine filtrent leurs événements pull_request sur une base `main` ; #1010 cible #1003, donc la CI ne se déclenche pas sur cette base. Aucun succès CI n'est présumé ; prévoir un workflow_dispatch sur le SHA exact ou une validation quand la branche ciblera main.
+HEAD : `0de7fa48cf7ab004d2d1eea9f0bacdb0946d1dec`, OPEN / DRAFT. Aucun workflow retourné au contrôle précédent ; GitHub indiquait mergeable=false. Sa base SHA est ancienne ; réaligner avant fusion.
 
 ### PR #1007 / #1008 / #1009 — économie
 Restent ouvertes et non fusionnées. Aucun workflow n'était retourné pour leurs HEAD exacts au relevé précédent. Recontrôler l'état et les checks avant revue.
 
-Aucune migration Supabase de mission ou commerciale n'a été appliquée à la production. Aucun paiement Stripe TEST/LIVE ni remboursement n'a été exécuté dans cette tâche.
+### Environnement Supabase / production
+- L'inspection distante était en lecture seule. Le projet observé `metobacvdnmfbdygezvk` n'a qu'une branche `main` ; la liste des migrations appliquées remontait jusqu'à `20260929143513`.
+- Les migrations de workflow personnel présentes dans #1003 ne sont donc pas déployées sur ce projet observé.
+- Aucun clone local KLYX ni CLI Supabase exécutable n'était disponible dans cette session. Ne pas créer manuellement un nom de migration : la prochaine migration doit être générée avec la CLI du dépôt, puis testée sur PostgreSQL 17 isolé.
+- Aucune migration, donnée ou configuration de production n'a été modifiée. Aucun paiement Stripe TEST/LIVE ni remboursement n'a été exécuté dans cette tâche.
 
 ## 6. Prochaine action exacte
 
 ### Missions / assistant
-1. Obtenir et examiner CI sur le HEAD courant de #1010 ; corriger toute régression sur le SHA exact.
-2. Ajouter la persistance privée et durable de l'artefact de recherche, avec ownership compte/workflow, `result_ref`, SHA-256 et lecture serveur autorisée.
-3. Relier cette exécution au worker existant `ops_durable_jobs` par un handler allowlisté `personal_provider_search`, avec idempotence, lease/fencing, retries et payload borné.
-4. Mettre à jour la mission vers `verification` et appeler `klyx_complete_personal_workflow` seulement après relecture de l'artefact et vérification de son empreinte. Un résultat vide doit rester non complété / demander une autre contrainte.
-5. Mettre à jour le dossier et la reprise Web/mobile sur le même contrat.
+1. Examiner Complete Engine puis E2E sur le HEAD de code #1010 ; corriger toute régression et relancer les contrôles si le code change.
+2. Disposer d'un clone local exact et de la CLI Supabase du dépôt ; générer la migration du bucket privé avec `supabase migration new` et la tester sur PostgreSQL 17 isolé. Ne rien appliquer en production.
+3. Raccorder le store au handler allowlisté `personal_provider_search` du worker `ops_durable_jobs`, avec action utilisateur structurée, idempotence, lease/fencing, retries et payload borné.
+4. Vérifier le read-back SHA-256, enregistrer `result_ref`, puis seulement déplacer la mission vers `verification` et appeler `klyx_complete_personal_workflow`. Un résultat vide reste non complété.
+5. Ajouter l'accès de lecture compte/workflow, le dossier et la reprise Web/mobile sur le même contrat.
 
 ### Économie — en parallèle
 1. Relire l'ADR de #1009 et stabiliser l'extension du ledger canonique.
