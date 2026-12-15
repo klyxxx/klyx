@@ -77,6 +77,16 @@ export const API_RATE_LIMIT_POLICIES = {
     limit: 30,
     windowSeconds: 60,
   },
+  personalMissionSearch: {
+    action: "personal_mission_search",
+    limit: 6,
+    windowSeconds: 60,
+  },
+  personalMissionStatus: {
+    action: "personal_mission_status",
+    limit: 30,
+    windowSeconds: 60,
+  },
 } as const satisfies Record<string, ApiRateLimitPolicy>;
 
 type RateLimitRpcRow = {

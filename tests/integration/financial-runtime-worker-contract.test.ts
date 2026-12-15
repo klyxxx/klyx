@@ -36,6 +36,9 @@ describe("KLYX financial runtime worker contract", () => {
     expect(worker).toContain("failKlyxDurableJob");
     expect(worker).toContain('"financial_reconciliation"');
     expect(worker).toContain('"critical_alert_delivery"');
+    expect(worker).toContain('"personal_provider_search"');
+    expect(worker).toContain("processPersonalProviderSearchJob");
+    expect(worker).toContain("completePendingPersonalMissionClosures");
     expect(worker).not.toContain("stripe.transfers.create(");
     expect(worker).not.toContain("stripe.refunds.create(");
     expect(worker).not.toContain("stripe.checkout.sessions.create(");
