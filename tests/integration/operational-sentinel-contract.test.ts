@@ -214,7 +214,7 @@ describe("KLYX operational sentinel contract", () => {
     expect(runbook).toContain("Do not manually mark a booking `paid` or `refunded` in the database.");
     expect(runbook).toContain("A failed scheduled workflow is an operational alert in GitHub Actions");
     expect(recoveryGuide).toContain("docs/operations/KLYX_INCIDENT_RUNBOOK.md");
-    expect(recoveryGuide).toContain("searching providers and choosing a candidate");
+    expect(recoveryGuide).toContain("bounded read-only or reversible work such as research, comparison, sorting options and preparing drafts");
     expect(recoveryGuide).toContain("Booking and payment remain separate boundaries");
     expect(recoveryGuide).not.toContain("automaticExecutionAllowed = false");
     expect(recoveryGuide).not.toContain("- provider selection");
