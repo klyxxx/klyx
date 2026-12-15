@@ -32,13 +32,14 @@ describe("KLYX SSR locale shell contract", () => {
     expect(source).not.toContain('lang="fr"');
   });
 
-  it("generates locale-aware root metadata without claiming every locale is translated", () => {
+  it("generates locale-aware assistant metadata without claiming every locale is translated", () => {
     const source = read("app/layout.tsx");
 
     expect(source).toContain("export async function generateMetadata");
     expect(source).toContain("SEO_COPY[locale] ?? SEO_COPY.en!");
-    expect(source).toContain('title: "KLYX — Dagelijkse diensten, eenvoudig"');
-    expect(source).toContain('title: "KLYX — Alltagsservices, einfach"');
+    expect(source).toContain('title: "KLYX — AI-assistent voor dagelijkse taken"');
+    expect(source).toContain('title: "KLYX — KI-Assistent für alltägliche Aufgaben"');
+    expect(source).toContain('title: "KLYX — Assistant IA pour vos tâches quotidiennes"');
   });
 
   it("hydrates the client locale from the same server-selected complete locale", () => {
