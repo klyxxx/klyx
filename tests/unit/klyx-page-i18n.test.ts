@@ -62,10 +62,10 @@ describe("KLYX public page i18n", () => {
   });
 
   it("keeps billing attached to the principal account across profiles", () => {
-    expect(translateKlyxPublicHome("fr", "accountDescription")).toContain("achats et abonnements restent centralisés");
-    expect(translateKlyxPublicHome("en", "accountDescription")).toContain("purchases and subscriptions stay centralized");
-    expect(translateKlyxPublicHome("nl", "accountDescription")).toContain("aankopen en abonnementen blijven centraal beheerd");
-    expect(translateKlyxPublicHome("de", "accountDescription")).toContain("Käufe und Abonnements bleiben zentral verwaltet");
+    expect(translateKlyxPublicHome("fr", "accountDescription")).toContain("achats et abonnements restent rattachés au compte principal");
+    expect(translateKlyxPublicHome("en", "accountDescription")).toContain("purchases and subscriptions remain attached to the main account");
+    expect(translateKlyxPublicHome("nl", "accountDescription")).toContain("aankopen en abonnementen blijven gekoppeld aan het hoofdaccount");
+    expect(translateKlyxPublicHome("de", "accountDescription")).toContain("Käufe und Abonnements bleiben mit dem Hauptkonto verknüpft");
   });
 
   it("keeps four-language page coverage explicit and falls back to French", () => {
