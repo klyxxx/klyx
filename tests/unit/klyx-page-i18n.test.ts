@@ -55,7 +55,7 @@ describe("KLYX public page i18n", () => {
       const expected = locale === "fr" ? "confirmation explicite"
         : locale === "en" ? "explicit confirmation"
         : locale === "nl" ? "uitdrukkelijke bevestiging"
-        : "ausdrückliche bestätätigung";
+        : "ausdrückliche bestätigung";
       expect(confirmation).toContain(expected);
       expect(safety.trim()).toBeTruthy();
     }
