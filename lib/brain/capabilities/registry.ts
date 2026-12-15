@@ -6,6 +6,8 @@ export type KlyxCapabilityEffect =
   | "consequential_write"
   | "irreversible";
 
+export type KlyxCapabilityValueType = "text" | "reference" | "reference_list" | "structured";
+
 export type KlyxCapabilityHandlerKey =
   | "workflow.repository.create_or_resume"
   | "workflow.repository.find_latest_active";
@@ -16,6 +18,8 @@ export type KlyxCapabilityDefinition = {
   domain: "mission" | "research" | "documents" | "external" | "finance";
   availability: "enabled" | "planned" | "disabled";
   handlerKey: KlyxCapabilityHandlerKey | null;
+  inputSchema: Readonly<Record<string, KlyxCapabilityValueType>>;
+  outputSchema: Readonly<Record<string, KlyxCapabilityValueType>>;
   effect: KlyxCapabilityEffect;
   permissionScopes: readonly string[];
   requiresConfirmation: boolean;
@@ -49,6 +53,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "mission",
     availability: "enabled",
     handlerKey: "workflow.repository.create_or_resume",
+    inputSchema: {},
+    outputSchema: { workflowSnapshot: "structured" },
     effect: "reversible_write",
     permissionScopes: [],
     requiresConfirmation: false,
@@ -64,6 +70,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "mission",
     availability: "enabled",
     handlerKey: "workflow.repository.find_latest_active",
+    inputSchema: {},
+    outputSchema: { workflowSnapshot: "structured" },
     effect: "read_only",
     permissionScopes: [],
     requiresConfirmation: false,
@@ -79,6 +87,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { query: "text" },
+    outputSchema: { sources: "reference_list" },
     effect: "read_only",
     permissionScopes: ["research:read"],
     requiresConfirmation: false,
@@ -94,6 +104,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { sourceRef: "reference" },
+    outputSchema: { source: "reference" },
     effect: "read_only",
     permissionScopes: ["research:read"],
     requiresConfirmation: false,
@@ -109,6 +121,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "research",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { sourceRefs: "reference_list", criteria: "text" },
+    outputSchema: { comparison: "structured" },
     effect: "reversible_write",
     permissionScopes: ["research:read", "artifacts:write"],
     requiresConfirmation: false,
@@ -124,6 +138,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "documents",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { brief: "text", sourceRefs: "reference_list" },
+    outputSchema: { draftRef: "reference" },
     effect: "reversible_write",
     permissionScopes: ["documents:write"],
     requiresConfirmation: false,
@@ -139,6 +155,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "external",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { draftRef: "reference", destination: "text" },
+    outputSchema: { publicationReceipt: "reference" },
     effect: "irreversible",
     permissionScopes: ["external:publish"],
     requiresConfirmation: true,
@@ -154,6 +172,8 @@ export const KLYX_CAPABILITY_REGISTRY = {
     domain: "finance",
     availability: "planned",
     handlerKey: null,
+    inputSchema: { paymentIntentRef: "reference" },
+    outputSchema: { ledgerReceipt: "reference" },
     effect: "irreversible",
     permissionScopes: ["finance:payment"],
     requiresConfirmation: true,

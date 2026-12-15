@@ -77,7 +77,16 @@ Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un ex
 - Les entitlements, quotas et plafonds budgétaires ne sont pas encore intégrés au registre.
 - Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
 
-Le prochain cœur fonctionnel est le contrat de plan de mission universel et son exécution typée, pas un handler marketplace dédié.
+Le prochain cœur fonctionnel est le dispatcher typé sur `ops_durable_jobs`, pas un handler marketplace dédié.
+
+### Contrat de plan de mission v1 — livré
+
+`lib/brain/orchestrator/mission-plan.ts` expose `validateKlyxMissionPlan` et `assertKlyxMissionPlanCapabilitiesEnabled`.
+- Le contrat versionné borne l'objectif, les contraintes, le nombre d'étapes et les dépendances.
+- Chaque capacité possède une liste typée de champs d'entrée et de sortie dans le registre ; les étapes ne transportent que des références vers l'objectif, une contrainte ou une sortie précédente.
+- Les dépendances doivent respecter l'ordre topologique et les références de sortie doivent correspondre au schéma déclaré de la capacité source.
+- Les identifiants de capacité inconnus, les champs supplémentaires (identité, handler, permissions, confirmation ou budget), les types incompatibles et les capacités planifiées sont refusés au préflight d'exécution.
+- Le validateur produit uniquement un contrat de proposition immuable. Il ne persiste pas le plan, n'accorde aucun droit et ne lance aucun job. Le dispatcher durable générique reste à construire.
 
 ## 6. Modèle économique cible — non encore livré
 

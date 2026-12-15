@@ -79,7 +79,14 @@ Suggested user-facing states:
 
 Do not create a second mission table until an audit demonstrates that the existing workflow schema cannot safely represent the contract. Extend the existing workflow authority or add a clearly justified versioned extension.
 
-The current personal-mission workflow remains a partial foundation. It persists and resumes intent, comprehension and plans, but it does not yet represent a generic ordered capability plan with typed per-step inputs and outputs.
+The current personal-mission workflow remains a partial foundation. It persists and resumes intent, comprehension and plans. A separate v1 proposal validator now represents ordered capability plans with typed source references, but it is not yet persisted or dispatched.
+
+
+### Versioned proposal contract — implemented, not dispatched
+
+`lib/brain/orchestrator/mission-plan.ts` now validates the v1 ordered mission-plan shape. The capability registry declares named input/output value types (`text`, `reference`, `reference_list`, `structured`); step inputs are references to the objective, a declared constraint, or a declared output from a prior dependency, and the validator checks the source/target type match. The validator rejects unknown capabilities, undeclared input/output keys, type mismatches, non-topological dependencies and model-supplied authority fields.
+
+This is a pure proposal validator only. It does not persist plans, grant permissions, authorize spend, or enqueue jobs. Planned capabilities remain non-executable. The generic typed dispatcher and independent result verification remain future work.
 
 ## 5. Capability registry
 
@@ -177,7 +184,7 @@ UX direction:
 ### C. Universal capability/execution substrate
 - [x] Define the initial registry contract and server-side handler allowlist.
 - [x] Bind workflow create/resume and active-workflow lookup through fixed handlers.
-- [ ] Define and validate a structured ordered mission plan with typed capability inputs and dependencies.
+- [x] Define and validate a structured ordered mission plan with typed capability inputs and dependencies.
 - [ ] Connect generic capability actions to the existing `ops_durable_jobs` queue.
 - [ ] Add generic artifact storage and independent verification receipts.
 - [ ] Test idempotency, replay, stale worker fencing, account isolation, retries and human review.

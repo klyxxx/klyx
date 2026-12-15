@@ -70,6 +70,7 @@
     "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
     "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
     "genericCapabilityRegistry": "Implemented in lib/brain/capabilities/registry.ts. Only mission.workflow.create_or_resume and mission.workflow.find_latest_active are enabled; all research, comparison, document, publishing and payment capabilities are planned and fail closed.",
+    "genericMissionPlanContract": "Implemented in lib/brain/orchestrator/mission-plan.ts as a pure v1 validator with typed capability input/output value contracts, bounded fields, topological dependencies and fail-closed execution preflight. It creates no authority, persistence or jobs.",
     "genericDurableCapabilityHandler": "Not implemented. ops_durable_jobs remains the only durable-job authority and will be reused.",
     "artifactPersistenceAndVerification": "Workflow snapshot verification exists for workflow capabilities. Generic research/document artifacts and independent external evidence pipeline are not implemented.",
     "mobileMissionParity": "pending",
@@ -111,8 +112,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Complete all CI certifications on the exact current branch HEAD after the public-account cleanup and typed capability registry; fix any failures before progressing.",
-    "followingTask": "Add a structured universal mission-plan contract and fail-closed validator, then implement a generic typed job dispatcher on the existing ops_durable_jobs authority. Build a consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions.",
+    "task": "Implement a generic typed capability dispatcher on the existing ops_durable_jobs authority. Persist a plan step before enqueue, bind it to account/profile/mission version and idempotency key, and require server authorization plus verification receipts.",
+    "followingTask": "Build a consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions; then integrate read-only web research with source evidence and measured cost controls.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",
