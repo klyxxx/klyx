@@ -7,16 +7,14 @@ function read(relativePath: string) {
   return fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
 }
 
-describe("KLYX public provider CTA", () => {
-  it("keeps the visible provider label actionable", () => {
+describe("KLYX public assistant entry CTA", () => {
+  it("keeps the public entry actionable through one universal account path", () => {
     const source = read("app/components/PublicHomeContent.tsx");
 
-    expect(source).toMatch(
-      /<Link\s+href="\/signup\?type=provider"\s+className="mt-6 inline-flex[^"]*"\s*>\s+\{t\("providerLabel"\)\}\s+<\/Link>/
-    );
-
-    expect(source).not.toMatch(
-      /<p[^>]*>\s+\{t\("providerLabel"\)\}\s+<\/p>/
-    );
+    expect(source).toContain('href="/signup"');
+    expect(source).toContain("<PublicSessionActions />");
+    expect(source).not.toContain('href="/signup?type=provider"');
+    expect(source).not.toContain('href="/signup?type=client"');
+    expect(source).not.toContain('t("providerLabel")');
   });
 });
