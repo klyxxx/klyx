@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "project": "KLYX",
-  "updatedAt": "2026-12-15T03:30:00+01:00",
+  "updatedAt": "2026-12-15T02:39:00.128Z",
   "repository": {
     "github": "klyxxx/klyx",
     "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
@@ -10,10 +10,17 @@
     "pullRequest": 1010,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1010",
     "pullRequestState": "open-draft-stacked-on-1003",
-    "headSha": "40969292d7d976acd8d612026e33c27738d85be9",
+    "headSha": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
     "merged": false,
     "baseBranch": "feat/unified-mission-platform-foundation",
-    "baseSha": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc"
+    "baseSha": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+    "headShaMeaning": "Dernier commit d'implémentation avant les commits documentaires de continuité ; le code applicatif est inchangé par les commits docs suivants.",
+    "branchSync": {
+      "baseHead": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "aheadBy": 14,
+      "behindBy": 0,
+      "mergeCommit": "3fdaea92458528cc86360ebce1ee789054e4509e"
+    }
   },
   "product": {
     "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
@@ -63,34 +70,33 @@
       "existing Next.js web and Expo mobile clients"
     ],
     "personalMission": {
-      "status": "partially implemented in open PR 1003",
+      "status": "workflow foundation in open PR #1003; provider search adapter and private result-store code in open draft PR #1010; not end-to-end",
       "intent": "personal_task",
       "workflowMode": "personal",
       "webWorkflowStatus": "visible in conversation UI",
       "productionMigrationApplied": false,
-      "providerSearchHandler": "not implemented",
-      "resultArtifactPersistence": "not implemented",
+      "providerSearchHandler": "not implemented; no personal_provider_search job dispatch",
+      "resultArtifactPersistence": "server-only immutable private Storage store implemented in PR #1010; bucket migration not yet created, so not operational",
       "mobileMissionUi": "not implemented",
       "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
     },
     "remaining": [
-      "Verify latest PR #1010 CI and correct issues on exact HEAD",
-      "Persist personal provider search results in a private durable artifact store with account/workflow ownership, stable result_ref and SHA-256 verification",
-      "Add allowlisted personal_provider_search handler to existing ops_durable_jobs worker with idempotency, lease fencing and retry safety",
-      "Move only successful non-empty results to verification and close missions only after artifact reread and fingerprint verification",
-      "Add no-results path that asks for adjusted constraints and does not falsely complete",
-      "Implement mission dossier and resume behavior in mobile against shared backend",
-      "Review and implement commercial ledger extension ADR in PR #1009",
-      "Generate commercial migrations with repository Supabase CLI and test on isolated PostgreSQL 17",
-      "Implement persistent server-only entitlements and atomic purchase/usage/subscription/refund RPCs",
-      "Extend existing signed Stripe webhook and event idempotency path; implement Stripe TEST lifecycle checks",
+      "Complete PR #1010 CI on exact implementation HEAD 9e9204308b07aaa6174e6cb354c462c7450cacf0; check Complete Engine and E2E",
+      "Obtain local exact repository checkout and pinned Supabase CLI; generate private bucket migration with supabase migration new, test on isolated PostgreSQL 17",
+      "Wire immutable result store to allowlisted personal_provider_search handler on existing ops_durable_jobs, with stable action reference, idempotency, lease fencing and retry",
+      "Add authenticated endpoint accepting only explicit structured search filters and enqueueing a durable read-only action",
+      "Persist result_ref, read back and verify artifact fingerprint, then move successful non-empty workflows to verification and call klyx_complete_personal_workflow",
+      "Keep no_results non-completing and request changed constraints",
+      "Implement mobile mission dossier and resume behavior against shared backend",
+      "Review PR #1009 canonical ledger extension ADR and continue commercial runtime after schema audit",
+      "Complete server-side entitlements, checkout/webhook extension and Stripe TEST verification",
       "Complete native desktop client, user validation and tool-level COGS"
     ],
     "personalMissionSearch": {
       "status": "adapter added in open draft PR #1010; not end-to-end",
       "pr": 1010,
       "branch": "feat/klyx-personal-provider-search-adapter",
-      "baseSha": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc",
+      "baseSha": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
       "source": "existing app/api/search/providers/providers-route-core.ts via exported searchProviders(filters)",
       "adapterPath": "lib/brain/orchestrator/personal-provider-search.ts",
       "inputValidation": true,
@@ -100,10 +106,15 @@
       "deterministicSha256Fingerprint": true,
       "handlesNoResults": "no_results; does not complete the mission",
       "workerIntegration": "not implemented",
-      "durableArtifactPersistence": "not implemented",
-      "resultRef": "not implemented",
+      "durableArtifactPersistence": "store code implemented; bucket not provisioned; no worker integration",
+      "resultRef": "stable storage:// reference returned by store; not yet persisted on a durable job",
       "verificationCompletion": "not wired; existing server-only klyx_complete_personal_workflow remains required after persisted artifact verification",
-      "migrationApplied": false
+      "migrationApplied": false,
+      "implementationHeadSha": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
+      "resultStorePath": "lib/brain/orchestrator/personal-mission-result-store.ts",
+      "resultStoreTests": "tests/unit/personal-mission-result-store.test.ts",
+      "bucket": "personal-mission-results (migration not created or applied)",
+      "actionEnqueue": "not implemented; no authenticated structured-filter action endpoint"
     },
     "commercialBilling": {
       "decisionsPR": 1007,
@@ -116,15 +127,22 @@
       "requiredDirection": "additively extend existing canonical ledger with non-booking commercial subject references; no second ledger and no synthetic bookings",
       "adrPath": "docs/architecture/KLYX_COMMERCIAL_BILLING_RUNTIME_ADR.md",
       "noProductionMigrationApplied": true
+    },
+    "environment": {
+      "localCheckoutAvailable": false,
+      "localSupabaseCliAvailable": false,
+      "localTestsExecuted": false,
+      "remoteSupabaseInspection": "Read-only. Project metobacvdnmfbdygezvk, only branch main; applied migration list returned through 20260929143513. Personal workflow migrations from PR #1003 are not applied on this observed project.",
+      "productionWrites": false,
+      "productionMigrationApplied": false
     }
   },
   "ci": {
-    "verifiedPr1003Head": "a0d0153756e4a5cc8ac6c97fd196b5e74e58decc",
+    "verifiedPr1003Head": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
     "pr1003": {
       "state": "open-draft",
-      "mainChecks": "success",
+      "head": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
       "successful": [
-        "KLYX E2E",
         "KLYX Complete Engine Certification",
         "KLYX Golden Path",
         "KLYX Performance Certification",
@@ -133,10 +151,19 @@
         "KLYX Autonomous Offline Certification",
         "KLYX Provider Storage Golden"
       ],
+      "inProgress": [
+        "KLYX E2E"
+      ],
       "skipped": [
         "KLYX Stripe TEST True Split Settlement Proof",
         "KLYX Stripe TEST Multi-Executor Group Settlement Proof"
-      ]
+      ],
+      "runs": {
+        "completeEngine": "49447466326 success",
+        "goldenPath": "49447466322 success",
+        "performance": "49447466321 success",
+        "e2e": "49447466331 in_progress"
+      }
     },
     "pr1004": {
       "head": "7dea2cb81e956477b603c806b82d5d3633ab5300",
@@ -152,12 +179,21 @@
       "baseSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0"
     },
     "pr1010": {
-      "headAtInitialPR": "40969292d7d976acd8d612026e33c27738d85be9",
+      "head": "9e9204308b07aaa6174e6cb354c462c7450cacf0",
       "state": "open-draft",
       "targetBranch": "feat/unified-mission-platform-foundation",
-      "workflowRuns": "none returned",
-      "reason": "KLYX E2E and Complete Engine pull_request triggers filter on base branch main; this child PR targets #1003 feature branch",
-      "validation": "not run; no success or failure may be inferred"
+      "baseHead": "89212ecadfc378ceb9f863d4a1a15d020cf57deb",
+      "branchComparison": "ahead 14, behind 0",
+      "completeEngine": {
+        "runId": 49447965773,
+        "status": "in_progress"
+      },
+      "e2e": {
+        "runId": 49447965772,
+        "status": "pending",
+        "reason": "serialized behind authenticated shared-account E2E run for PR #1003"
+      },
+      "validation": "No CI success yet for this HEAD; local tests not run."
     },
     "pr1007": "open, non-draft; economic decisions PR",
     "pr1008": "open, non-draft; pure commercial access policy helpers",
@@ -196,8 +232,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Verify current PR #1010 HEAD CI and correct any failures. Then implement private durable persistence for the personal provider search artifact, followed by the allowlisted personal_provider_search worker handler on existing ops_durable_jobs. Continue the commercial ledger extension review on PR #1009 in parallel.",
-    "doNotStartNewFeatureBefore": "Latest PR #1010 CI is reviewed on its exact SHA. Do not claim the provider search mission is end-to-end until durable artifact storage, worker integration and proof-gated completion are validated."
+    "task": "Finish CI review on the exact #1010 implementation HEAD. Then obtain the local repo and pinned Supabase CLI, create the private result bucket migration with supabase migration new and test on isolated PostgreSQL 17. Only then wire the store to the existing durable worker and proof-gated mission closure. Continue the #1009 ledger extension audit in parallel.",
+    "doNotStartNewFeatureBefore": "Current #1010 Complete Engine/E2E results are reviewed. Do not claim end-to-end provider search until the bucket migration, structured action enqueue, durable worker, artifact read-back and proof-gated completion are validated."
   },
   "secretsIncluded": false
 }
