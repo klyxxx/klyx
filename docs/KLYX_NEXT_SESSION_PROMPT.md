@@ -5,13 +5,16 @@ Tu reprends le dépôt existant KLYX et le fais évoluer vers l'assistant univer
 ## Sources à lire et preuves à rafraîchir
 
 1. `AGENTS.md`
-2. `docs/KLYX_MASTER_STATE.md`
-3. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md`
-4. `docs/KLYX_CONTINUITY_STATE.json`
+2. `docs/KLYX_PRODUCT_CHARTER.md` — source of truth for what KLYX must become
+3. `docs/KLYX_MASTER_STATE.md` — verified implementation state
+4. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md`
+5. `docs/KLYX_CONTINUITY_STATE.json`
 
 Vérifie le HEAD réel de la branche, l'état de la PR #1003 et la CI sur ce SHA. Les documents sont des instantanés.
 
 ## Vision non négociable
+
+La charte `docs/KLYX_PRODUCT_CHARTER.md` est la référence produit complète. En cas d'arbitrage fonctionnel, s'y conformer ou proposer une révision explicite ; ne pas laisser une fonctionnalité historique modifier la direction du produit.
 
 KLYX est un assistant IA qui accomplit les tâches quotidiennes :
 - comprend le but et les contraintes ;

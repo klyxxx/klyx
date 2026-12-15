@@ -1,6 +1,10 @@
 {
   "schemaVersion": 3,
   "project": "KLYX",
+  "productCharter": {
+    "path": "docs/KLYX_PRODUCT_CHARTER.md",
+    "authority": "normative product direction; architecture and master state must remain consistent with it"
+  },
   "updatedAt": "2026-12-15",
   "repository": {
     "github": "klyxxx/klyx",

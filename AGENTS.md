@@ -7,13 +7,16 @@ This repository uses a version with breaking changes. Before writing Next.js cod
 # KLYX repository instructions
 
 Before any KLYX task, read:
-1. `docs/KLYX_MASTER_STATE.md`
-2. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md`
-3. `docs/KLYX_CONTINUITY_STATE.json`
+1. `docs/KLYX_PRODUCT_CHARTER.md` — normative product direction
+2. `docs/KLYX_MASTER_STATE.md` — actual implementation state and next task
+3. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md` — technical target architecture
+4. `docs/KLYX_CONTINUITY_STATE.json` — machine-readable continuity
 
 Refresh the GitHub branch HEAD, PR state and CI before coding. These documents are continuity records, not proof of current remote state.
 
 ## Product direction
+
+The product charter at `docs/KLYX_PRODUCT_CHARTER.md` is the authoritative source for product decisions. Do not silently reinterpret or weaken it. The master state records implementation reality and must not be used to claim that planned capabilities already exist.
 
 - KLYX is a universal AI assistant for accomplishing everyday tasks. The primary experience is a central conversation that understands an objective, plans work, selects capabilities, requests authorization, executes allowed steps and verifies outcomes.
 - The marketplace/client-provider split is legacy product structure, not the identity or navigation model of the new KLYX.

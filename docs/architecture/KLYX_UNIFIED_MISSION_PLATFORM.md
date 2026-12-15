@@ -1,9 +1,12 @@
 # KLYX — Universal Assistant Architecture
 
-Status: canonical product direction and target architecture  
+Status: target technical architecture; product direction is governed by `docs/KLYX_PRODUCT_CHARTER.md`  
 Branch: `feat/unified-mission-platform-foundation`
 
 ## 1. Product contract
+
+This architecture implements the product direction defined in [KLYX Product Charter](../KLYX_PRODUCT_CHARTER.md). The charter is normative for product decisions; this file is normative for technical architecture.
+
 
 KLYX is a universal assistant that helps a person accomplish everyday tasks. The primary interface is a conversation, not a provider catalogue or marketplace dashboard.
 

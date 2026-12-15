@@ -4,10 +4,11 @@ Mise à jour produit : 15 décembre 2026
 Dépôt : https://github.com/klyxxx/klyx  
 Branche : `feat/unified-mission-platform-foundation`  
 PR : https://github.com/klyxxx/klyx/pull/1003 — ouverte, en brouillon, non fusionnée au dernier contrôle.
+Charte produit normative : [docs/KLYX_PRODUCT_CHARTER.md](KLYX_PRODUCT_CHARTER.md). Cette charte définit la cible ; ce fichier décrit l'état réel.
 
 > Lire ce fichier avant toute modification. Vérifier la tête GitHub et la CI après chaque évolution : ce document est un instantané de continuité, pas une preuve d'état distant.
 
-## 1. Vision produit canonique
+## 1. Résumé de la vision produit — voir la charte normative
 
 KLYX est un **assistant IA universel pour accomplir les tâches de la vie quotidienne**. Ce n'est plus un marketplace de services auquel on ajoute une couche conversationnelle.
 
