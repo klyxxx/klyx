@@ -84,7 +84,7 @@ Ne jamais confondre une migration présente dans une branche avec une migration 
 
 ## 6. Sécurité produit
 
-KLYX may automatically execute reversible/non-transactional agent steps such as understanding a need, searching providers and choosing a candidate.
+KLYX may automatically perform bounded read-only or reversible work such as research, comparison, sorting options and preparing drafts. A recommendation is not a final decision when the next step has legal, financial or other consequential effects.
 
 Booking and payment remain separate boundaries: confirming a booking must never silently trigger payment.
 
@@ -92,7 +92,7 @@ Booking and payment remain separate boundaries: confirming a booking must never 
 - Contrôler côté serveur compte, permissions, budget, quotas, idempotence et appartenance à la mission.
 - Les états de workflow doivent rester auditables et protégés par version/lease.
 - Aucune mission ne peut être marquée terminée sur la seule affirmation du LLM.
-- Confirmation explicite avant publication, sélection finale d'un prestataire, réservation, paiement, remboursement ou action externe sensible.
+- Confirmation explicite avant publication, réservation, paiement, remboursement, engagement juridique ou toute action externe sensible.
 - Réservation et paiement sont des frontières séparées.
 
 ## 7. Dépenses

@@ -58,9 +58,11 @@ const SEO_COPY: Partial<Record<KlyxLocale, SeoCopy>> = {
     socialDescription:
       "Un assistant IA pour organiser vos tâches quotidiennes, préparer des actions et vérifier les résultats.",
     keywords: [
-      "services",
-      "prestataires",
-      "réservation",
+      "assistant IA",
+      "tâches quotidiennes",
+      "organisation",
+      "recherche",
+      "comparaison",
       "KLYX",
     ],
   },
@@ -71,9 +73,11 @@ const SEO_COPY: Partial<Record<KlyxLocale, SeoCopy>> = {
     socialDescription:
       "An AI assistant to organize daily tasks, prepare actions and verify outcomes.",
     keywords: [
-      "services",
-      "providers",
-      "booking",
+      "AI assistant",
+      "everyday tasks",
+      "task planning",
+      "research",
+      "comparison",
       "KLYX",
     ],
   },
@@ -84,9 +88,11 @@ const SEO_COPY: Partial<Record<KlyxLocale, SeoCopy>> = {
     socialDescription:
       "Een AI-assistent om dagelijkse taken te organiseren, acties voor te bereiden en resultaten te controleren.",
     keywords: [
-      "diensten",
-      "dienstverleners",
-      "boeken",
+      "AI-assistent",
+      "dagelijkse taken",
+      "taakplanning",
+      "onderzoek",
+      "vergelijking",
       "KLYX",
     ],
   },
@@ -97,9 +103,11 @@ const SEO_COPY: Partial<Record<KlyxLocale, SeoCopy>> = {
     socialDescription:
       "Ein KI-Assistent, der alltägliche Aufgaben organisiert, Aktionen vorbereitet und Ergebnisse überprüft.",
     keywords: [
-      "Dienstleistungen",
-      "Anbieter",
-      "Buchung",
+      "KI-Assistent",
+      "Alltagsaufgaben",
+      "Aufgabenplanung",
+      "Recherche",
+      "Vergleich",
       "KLYX",
     ],
   },

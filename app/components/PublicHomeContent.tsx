@@ -23,22 +23,11 @@ export default function PublicHomeContent() {
   const t = (key: KlyxPublicHomeMessageKey) =>
     translateKlyxPublicHome(locale, key);
 
-  const assistantQuestion =
-    locale === "fr"
-      ? "Que dois-je organiser pour vous ?"
-      : locale === "en"
-        ? "What should I organize for you?"
-        : locale === "nl"
-          ? "Wat zal ik voor je organiseren?"
-          : locale === "de"
-            ? "Was soll ich für dich organisieren?"
-            : t("assistantQuestion");
-
-  const services = [
-    t("serviceBabysitting"),
-    t("serviceCleaning"),
-    t("serviceMoving"),
-    t("serviceHandyman"),
+  const taskExamples = [
+    t("taskExamplePurchase"),
+    t("taskExampleDocument"),
+    t("taskExampleProject"),
+    t("taskExampleCoordination"),
   ];
 
   return (
@@ -67,7 +56,7 @@ export default function PublicHomeContent() {
         </p>
 
         <h1 className="mt-5 max-w-4xl text-4xl font-bold tracking-[-0.055em] sm:text-6xl lg:text-7xl">
-          {assistantQuestion}
+          {t("assistantQuestion")}
         </h1>
 
         <p className="mt-6 max-w-2xl text-base font-medium leading-7 text-foreground/75 sm:text-lg">
@@ -115,8 +104,8 @@ export default function PublicHomeContent() {
         </div>
 
         <div className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
-          {services.map((service) => (
-            <span key={service}>{service}</span>
+          {taskExamples.map((example) => (
+            <span key={example}>{example}</span>
           ))}
         </div>
       </section>
@@ -184,14 +173,14 @@ export default function PublicHomeContent() {
         </div>
 
         <div className="mx-auto mt-9 max-w-3xl rounded-[1.6rem] border border-border bg-card p-6 text-center sm:p-8">
-          <h3 className="text-xl font-bold">{t("clientTitle")}</h3>
+          <h3 className="text-xl font-bold">{t("accountTitle")}</h3>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            {t("clientDescription")}
+            {t("accountDescription")}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            <span>{t("clientBenefitAssistant")}</span>
-            <span>{t("clientBenefitCompare")}</span>
-            <span>{t("clientBenefitTracking")}</span>
+            <span>{t("accountBenefitUnderstand")}</span>
+            <span>{t("accountBenefitPlan")}</span>
+            <span>{t("accountBenefitContinuity")}</span>
           </div>
           <div className="mt-6">
             <PublicSessionActions />
