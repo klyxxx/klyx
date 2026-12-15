@@ -43,6 +43,19 @@ All other capabilities remain non-dispatchable, including web research, provider
 
 The migration is part of this PR only. It has not been applied to production, no Vault token has been created, and no production job is running from this tranche.
 
+## Conversation integration
+
+The personal-task conversation route now:
+
+1. Resolves the authenticated account/profile workflow before asking the existing cost-gated LLM provider for a structured proposal.
+2. Reads the original objective from the account/profile-scoped workflow context (falling back to recent conversation history only when absent), then replaces the model's objective with that authoritative value.
+3. Validates the closed proposal envelope and the v1 mission plan on the server.
+4. Persists a ready plan only at the comprehension workflow step, using the existing plan-step record and fingerprint.
+5. Reloads and verifies an existing plan on subsequent turns rather than silently creating a competing plan.
+6. Returns a safe projection to AssistantThread, with unimplemented capabilities marked « À intégrer ».
+
+This path never enqueues mission_capability_execution and never invokes the worker. If the external LLM provider is disabled or its structured response fails validation, KLYX does not persist a plan. The conversation remains a proposal/clarification surface, not an execution authority.
+
 ## Known boundaries
 
 - Plan persistence and one read-only durable worker are implemented; the full generic executor is not.

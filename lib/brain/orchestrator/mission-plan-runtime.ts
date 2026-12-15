@@ -293,3 +293,143 @@ export async function enqueueKlyxMissionCapabilityStep(input: {
     idempotencyKey,
   };
 }
+
+
+/**
+ * Loads the latest plan only from the authenticated workflow's plan step.
+ * This is used to re-render a saved plan on later conversation turns.
+ */
+export async function loadLatestKlyxMissionPlan(input: {
+  accountId: string;
+  profileId: string;
+  workflow: WorkflowSnapshot;
+}): Promise<PersistedKlyxMissionPlan | null> {
+  const accountId = input.accountId.trim();
+  const profileId = input.profileId.trim();
+
+  if (
+    !accountId ||
+    !profileId ||
+    input.workflow.mode !== "personal" ||
+    input.workflow.currentStep !== "plan" ||
+    input.workflow.status !== "active"
+  ) {
+    return null;
+  }
+
+  const { data: workflowRow, error: workflowError } = await supabaseAdmin
+    .from("klyx_workflows")
+    .select("id, account_id, profile_id, mode, current_step, status, version")
+    .eq("id", input.workflow.id)
+    .eq("account_id", accountId)
+    .eq("profile_id", profileId)
+    .maybeSingle();
+
+  if (workflowError) {
+    throw new Error("KLYX_MISSION_PLAN_LOAD_WORKFLOW_FAILED", {
+      cause: workflowError,
+    });
+  }
+
+  if (
+    !workflowRow ||
+    workflowRow.mode !== "personal" ||
+    workflowRow.current_step !== "plan" ||
+    workflowRow.status !== "active" ||
+    Number(workflowRow.version) !== input.workflow.version
+  ) {
+    throw new Error("KLYX_MISSION_PLAN_LOAD_WORKFLOW_MISMATCH");
+  }
+
+  const { data: stepRow, error: stepError } = await supabaseAdmin
+    .from("klyx_workflow_steps")
+    .select("id, metadata")
+    .eq("workflow_id", input.workflow.id)
+    .eq("step", "plan")
+    .order("ordinal", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (stepError) {
+    throw new Error("KLYX_MISSION_PLAN_LOAD_STEP_FAILED", {
+      cause: stepError,
+    });
+  }
+
+  const metadata = stepRow?.metadata as Record<string, unknown> | null;
+  if (!stepRow || !metadata || metadata.source !== PLAN_SOURCE) {
+    return null;
+  }
+
+  if (
+    typeof metadata.planFingerprint !== "string" ||
+    !/^[0-9a-f]{64}$/.test(metadata.planFingerprint) ||
+    !metadata.missionPlan
+  ) {
+    throw new Error("KLYX_MISSION_PLAN_LOAD_METADATA_INVALID");
+  }
+
+  const plan = validateKlyxMissionPlan(metadata.missionPlan);
+  const planFingerprint = sha256(canonicalizeKlyxMissionPlan(plan));
+
+  if (planFingerprint !== metadata.planFingerprint) {
+    throw new Error("KLYX_MISSION_PLAN_LOAD_FINGERPRINT_MISMATCH");
+  }
+
+  return {
+    workflow: input.workflow,
+    plan,
+    planFingerprint,
+    planStepId: stepRow.id,
+  };
+}
+
+
+/**
+ * Returns the original user objective recorded when the personal workflow was
+ * created. The account/profile predicates keep the objective profile-scoped.
+ */
+export async function loadKlyxPersonalMissionObjective(input: {
+  accountId: string;
+  profileId: string;
+  workflowId: string;
+}): Promise<string | null> {
+  const accountId = input.accountId.trim();
+  const profileId = input.profileId.trim();
+
+  if (!accountId || !profileId || !input.workflowId.trim()) {
+    throw new Error("KLYX_MISSION_PLAN_IDENTITY_REQUIRED");
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("klyx_workflows")
+    .select("mode, context")
+    .eq("id", input.workflowId)
+    .eq("account_id", accountId)
+    .eq("profile_id", profileId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("KLYX_MISSION_OBJECTIVE_READ_FAILED", {
+      cause: error,
+    });
+  }
+
+  if (!data || data.mode !== "personal") {
+    throw new Error("KLYX_MISSION_OBJECTIVE_WORKFLOW_MISMATCH");
+  }
+
+  const context = data.context as Record<string, unknown> | null;
+  const objective = context?.missionObjective;
+
+  if (typeof objective !== "string") {
+    return null;
+  }
+
+  const normalized = objective.trim();
+  if (!normalized || normalized.length > 2_000) {
+    return null;
+  }
+
+  return normalized;
+}

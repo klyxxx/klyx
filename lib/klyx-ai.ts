@@ -3,6 +3,12 @@ import "server-only";
 import {
   getKlyxLlmProvider,
 } from "@/lib/brain/llm/provider";
+import { listKlyxCapabilities } from "@/lib/brain/capabilities/registry";
+import { routeAssistantIntent } from "@/lib/assistant-intent-router";
+import {
+  parseKlyxPersonalMissionProposal,
+  type KlyxPersonalMissionProposal,
+} from "@/lib/brain/orchestrator/mission-plan-proposal";
 
 export type KlyxAiMode =
   | "openai"
@@ -315,5 +321,134 @@ Mode mission personnelle :
           conversationHistory.length > 0
         ),
     };
+  }
+}
+
+
+export type KlyxPersonalMissionTurn = KlyxPersonalMissionProposal & {
+  mode: KlyxAiMode;
+};
+
+/**
+ * Produces a structured mission proposal in the same LLM request used for
+ * the conversational reply. The result is only a proposal: plan validation,
+ * persistence and all execution authorization remain server-side.
+ */
+export async function generateKlyxPersonalMissionTurn(input: {
+  message: string;
+  firstName?: string;
+  conversationHistory?: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }>;
+  authoritativeObjective?: string;
+}): Promise<KlyxPersonalMissionTurn> {
+  const message = input.message.trim().slice(0, 4_000);
+  const history = normalizedConversationHistory(input.conversationHistory);
+  const authoritativeObjective =
+    input.authoritativeObjective?.trim() ||
+    history.find(
+      (item) =>
+        item.role === "user" &&
+        routeAssistantIntent(item.content).intent === "personal_task"
+    )?.content ||
+    message;
+
+  const fallback = (): KlyxPersonalMissionTurn => ({
+    mode: "fallback",
+    reply: fallbackReply(
+      message,
+      "personal_mission",
+      history.length > 0
+    ),
+    readyToPlan: false,
+    clarificationQuestion: null,
+    plan: null,
+  });
+
+  if (!message || !isKlyxAiEnabled()) {
+    return fallback();
+  }
+
+  const capabilityCatalogue = listKlyxCapabilities()
+    .filter(
+      (capability) =>
+        capability.domain === "research" ||
+        capability.domain === "documents"
+    )
+    .map((capability) => ({
+      id: capability.id,
+      availability: capability.availability,
+      inputSchema: capability.inputSchema,
+      outputSchema: capability.outputSchema,
+      effect: capability.effect,
+      requiresConfirmation: capability.requiresConfirmation,
+      permissionScopes: capability.permissionScopes,
+    }));
+
+  const systemPrompt = [
+    KLYX_SYSTEM_PROMPT,
+    "",
+    "Tu construis une proposition de mission KLYX, pas une exécution.",
+    "Le champ text de ta réponse doit contenir uniquement un objet JSON valide avec exactement ces clés :",
+    '{"reply":"string","readyToPlan":true,"clarificationQuestion":null,"missionPlan":{"schemaVersion":1,"objective":"string","constraints":[],"steps":[]}}',
+    'Ou, si une précision essentielle manque : {"reply":"string","readyToPlan":false,"clarificationQuestion":"une question courte","missionPlan":null}.',
+    "Utilise au maximum trois étapes. Chaque étape doit contenir exactement : id, capabilityId, dependsOn, inputBindings, expectedOutcome.",
+    "Chaque inputBinding doit contenir exactement inputKey et source. source doit référencer objective, une contrainte déclarée ou une sortie déclarée d'une étape précédente dont l'identifiant figure dans dependsOn.",
+    "Choisis uniquement les capabilityId présents dans le catalogue fourni. Respecte exactement leurs inputSchema et outputSchema ainsi que les types déclarés.",
+    "Ne fabrique jamais une capacité, une sortie, une source, une permission ou un handler.",
+    "N'ajoute aucun compte, profil, identifiant utilisateur, permission, confirmation, budget système ou clé de handler dans le plan.",
+    "Ne choisis pas de publication externe, paiement, achat, abonnement, réservation ou autre action irréversible.",
+    "Si aucune capacité du catalogue ne correspond réellement au besoin, readyToPlan doit être false et tu dois poser une seule question utile ou expliquer la limite.",
+    "Le plan peut contenir des capacités marquées planned. Cela signifie qu'elles ne sont pas encore exécutables : ne prétends jamais qu'elles sont disponibles ou exécutées.",
+    "Ne déclare jamais qu'une recherche, comparaison, démarche ou création de document a été réalisée. Tu proposes seulement les étapes.",
+    "Le serveur remplacera le champ objective du plan par le premier objectif utilisateur de la conversation.",
+    "",
+    "Catalogue de capacités autorisées :",
+    JSON.stringify(capabilityCatalogue),
+  ].join("\n");
+
+  try {
+    const response = await getKlyxLlmProvider().generate({
+      messages: [
+        {
+          role: "system",
+          content: systemPrompt,
+        },
+        ...history,
+        {
+          role: "user",
+          content: [
+            input.firstName ? "Prénom : " + input.firstName : "",
+            "Objectif initial de la mission : " + authoritativeObjective,
+            "Nouveau message utilisateur : " + message,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+      ],
+      requestedIntent: "conversation",
+      context: {
+        metadata: {
+          surface: "klyx_assistant",
+          purpose: "personal_mission_plan",
+          planSchemaVersion: 1,
+        },
+      },
+      maxOutputCharacters: 12_000,
+    });
+
+    const parsed: unknown = JSON.parse(response.text);
+    const proposal = parseKlyxPersonalMissionProposal(
+      parsed,
+      authoritativeObjective
+    );
+
+    return {
+      ...proposal,
+      mode: "openai",
+    };
+  } catch {
+    return fallback();
   }
 }

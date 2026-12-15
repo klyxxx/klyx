@@ -81,7 +81,8 @@
     "activeProductLanguage": "fr-only",
     "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
     "missionWorkerScheduler": "Separate ops_mission_runtime_scheduler and POST /api/ops/mission-runtime-tick route added. Scheduler disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. Migration is proposed in PR only and is not applied in production.",
-    "missionPlanPersistence": "Versioned plan stored on the existing klyx_workflow_steps plan record; execution action stored in klyx_workflow_actions. No additional mission plan table."
+    "missionPlanPersistence": "Versioned plan stored on the existing klyx_workflow_steps plan record; execution action stored in klyx_workflow_actions. No additional mission plan table.",
+    "personalMissionConversationPlan": "Integrated in app/api/brain/converse/route.ts. The authenticated workflow is resolved first; its original missionObjective is read from the workflow context using account/profile predicates, with recent conversation history only as fallback. A cost-gated structured LLM proposal is parsed against the v1 capability registry, its objective is replaced by the authoritative stored objective, and a valid ready plan is persisted through the existing klyx_workflow_steps RPC only at comprehension. Later turns reload and fingerprint-check the saved plan. AssistantThread displays planned vs integrated capability status. Conversation never enqueues a job or invokes the worker; disabled/invalid LLM output persists no plan."
   },
   "branchHistory": {
     "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
@@ -114,8 +115,8 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Complete CI certifications for the durable mission dispatcher on the exact current branch HEAD. Fix any failing tests before advancing.",
-    "followingTask": "Build the consent-aware, profile-scoped universal memory adapter before using remembered preferences in personal missions; then add a read-only web research worker with source evidence and measured cost controls.",
+    "task": "Complete CI certifications for the personal mission conversation-plan integration on the exact current branch HEAD; fix all failures before progressing.",
+    "followingTask": "Build a consent-aware, profile-scoped universal memory adapter with explicit opt-in and field-level use audit. Then implement the read-only web research worker with source evidence, artifact controls and measured external cost limits.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",

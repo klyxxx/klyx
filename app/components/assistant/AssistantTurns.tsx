@@ -24,6 +24,15 @@ export type KlyxTurnModel = {
     label: string;
     status: string;
   };
+  missionPlan?: {
+    objective: string;
+    constraints: string[];
+    steps: Array<{
+      id: string;
+      expectedOutcome: string;
+      capabilityStatus: "integrated" | "planned";
+    }>;
+  };
 };
 
 export type ReadyTurnModel = {
@@ -55,11 +64,13 @@ export function KlyxTurn({
   variant = "text",
   action,
   mission,
+  missionPlan,
 }: {
   content: string;
   variant?: KlyxTurnModel["variant"];
   action?: AssistantAction;
   mission?: KlyxTurnModel["mission"];
+  missionPlan?: KlyxTurnModel["missionPlan"];
 }) {
   if (variant === "thinking") {
     return (
@@ -78,6 +89,40 @@ export function KlyxTurn({
           <span className="size-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
           <span>{mission.label} · {mission.status}</span>
         </p>
+      )}
+      {missionPlan && (
+        <section
+          className="mt-3 border-l-2 border-[#2563EB]/60 pl-3"
+          aria-label="Plan de mission proposé"
+        >
+          <p className="text-xs font-semibold text-foreground">Plan proposé</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {missionPlan.objective}
+          </p>
+          {missionPlan.constraints.length > 0 && (
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Contraintes : {missionPlan.constraints.join(" · ")}
+            </p>
+          )}
+          <ol className="mt-2 space-y-2">
+            {missionPlan.steps.map((step, index) => (
+              <li key={step.id} className="flex gap-2 text-xs leading-5">
+                <span className="shrink-0 text-muted-foreground">{index + 1}.</span>
+                <span>
+                  <span className="text-foreground">{step.expectedOutcome}</span>
+                  <span className="ml-2 text-muted-foreground">
+                    {step.capabilityStatus === "integrated"
+                      ? "Capacité intégrée"
+                      : "À intégrer"}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Les étapes « À intégrer » ne sont pas exécutables actuellement. Ce plan est une proposition ; aucune action externe n’a été lancée.
+          </p>
+        </section>
       )}
       {action && (
         <Link

@@ -94,6 +94,14 @@ The first fixed worker is `mission.workflow.find_latest_active.v1` in `lib/missi
 
 The internal route is POST-only and bearer-hash authenticated. Its separate `ops_mission_runtime_scheduler` uses a Vault-only raw token and is disabled by default. The migration is proposed in this PR only; it has not been applied to production. This slice does not execute external research, provider search, document creation, publication or payments, and it does not close missions.
 
+### Conversation integration — implemented
+
+app/api/brain/converse/route.ts resolves the authenticated personal workflow before requesting a proposal. generateKlyxPersonalMissionTurn asks the existing cost-gated LLM provider for a bounded JSON proposal. parseKlyxPersonalMissionProposal validates the envelope and replaces the proposed objective with the first user objective from the personal-task conversation history; the plan validator then checks capability IDs, schemas, types and dependencies.
+
+A ready, valid plan is persisted only while the personal workflow is at comprehension. Later turns reload the current plan and verify its fingerprint instead of generating a competing replacement. The assistant thread displays the persisted objective, constraints and expected outcomes, marking only the single bounded worker capability as integrated and other capabilities as planned. When the LLM is unavailable or returns invalid data, the route does not persist a plan.
+
+The conversation route does not enqueue a job or invoke the worker. It records a proposal only; the worker scheduler remains disabled by default. No external operation or payment is started by this integration.
+
 ## 5. Capability registry
 
 A capability is a typed, bounded operation the assistant can select. It is not arbitrary code and not necessarily a marketplace service.

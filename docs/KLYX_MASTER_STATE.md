@@ -80,7 +80,7 @@ Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un ex
 - Les entitlements, quotas et plafonds budgétaires ne sont pas encore intégrés au registre.
 - Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
 
-La prochaine étape est l'intégration de cette fondation au flux conversationnel, puis la mémoire universelle consent-aware et une capacité de recherche web en lecture seule avec sources vérifiées.
+Le plan universel v1 est maintenant intégré au parcours conversationnel des missions personnelles : KLYX peut proposer un plan structuré, le valider, le persister dans le workflow existant et le recharger dans les tours suivants. La prochaine étape est la mémoire universelle consent-aware, puis une capacité de recherche web en lecture seule avec sources vérifiées.
 
 ### Contrat de plan de mission v1 — livré
 
@@ -92,6 +92,19 @@ La prochaine étape est l'intégration de cette fondation au flux conversationne
 - Le validateur produit un contrat de proposition immuable. `persistKlyxMissionPlan` le stocke ensuite dans l'autorité de workflow existante. `enqueueKlyxMissionCapabilityStep` n'autorise que les capacités possédant un worker enregistré et appelle le RPC atomique de persistance d'action/enqueue.
 - Le premier worker produit un instantané de workflow, un résultat empreinté et un reçu `workflow_snapshot`. Il ne réalise aucune action externe et ne peut pas fermer une mission.
 - Le scheduler `ops_mission_runtime_scheduler` est distinct du scheduler financier, désactivé par défaut et utilise `klyx_mission_scheduler_token` dans Supabase Vault. La migration n'est pas appliquée en production et aucun secret n'a été configuré.
+
+
+### Intégration conversationnelle du plan — livrée
+
+- app/api/brain/converse/route.ts résout d'abord le workflow personnel rattaché au compte, au profil et à la conversation authentifiés.
+- loadKlyxPersonalMissionObjective relit l'objectif initial stocké dans le contexte du workflow avec les filtres compte/profil ; l'historique récent n'est qu'un fallback.
+- generateKlyxPersonalMissionTurn utilise le fournisseur LLM existant soumis au contrôle de coût ; il demande une proposition JSON structurée, sans autoriser l'exécution.
+- parseKlyxPersonalMissionProposal impose un format fermé et remplace l'objectif proposé par le premier objectif utilisateur de la mission. Les capacités et les références sont ensuite contrôlées par validateKlyxMissionPlan.
+- Un plan n'est persisté que lorsque la proposition est valide et que le workflow personnel est à l'étape comprehension. La persistance garde klyx_workflow_steps comme autorité et le fingerprint SHA-256 existant.
+- Les tours suivants rechargent et vérifient le plan persisté ; ils ne génèrent pas un second plan concurrent.
+- AssistantThread restitue l'objectif, les contraintes et les étapes ; seules les capacités ayant un worker durable borné sont marquées intégrées. Les autres sont marquées « À intégrer ».
+- Le parcours conversationnel n'appelle ni le dispatcher ni le worker. Aucune action externe, publication, réservation ou dépense n'est lancée automatiquement.
+- Sans fournisseur LLM autorisé, ou si la réponse structurée est invalide, KLYX reste en clarification et ne persiste aucun plan.
 
 ## 6. Modèle économique cible — non encore livré
 

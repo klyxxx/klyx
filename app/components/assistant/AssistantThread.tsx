@@ -61,8 +61,19 @@ type BrainWorkflow = {
   version?: number;
 };
 
+type BrainMissionPlan = {
+  objective: string;
+  constraints: string[];
+  steps: Array<{
+    id: string;
+    expectedOutcome: string;
+    capabilityStatus: "integrated" | "planned";
+  }>;
+};
+
 type BrainPayload = {
   workflow?: BrainWorkflow | null;
+  missionPlan?: BrainMissionPlan | null;
   serviceSlug?: string | null;
   city?: string | null;
   date?: string | null;
@@ -156,6 +167,13 @@ function personalMissionPresentation(
   const languageCode = locale.toLowerCase().split("-")[0];
   const language = languageCode in labels ? (languageCode as keyof typeof labels) : "fr";
   const selected = labels[language];
+
+  if (workflow.currentStep === "plan") {
+    return {
+      label: language === "fr" ? "Plan préparé" : selected.label,
+      status: language === "fr" ? "Capacités en attente" : selected.active,
+    };
+  }
 
   return {
     label: selected.label,
@@ -704,6 +722,7 @@ export default function AssistantThread() {
             variant: action ? "groundedAction" : "text",
             action,
             mission,
+            missionPlan: nextPayload?.missionPlan ?? undefined,
           });
         }
 
@@ -879,6 +898,7 @@ export default function AssistantThread() {
                       variant={turn.variant}
                       action={turn.action}
                       mission={turn.mission}
+                      missionPlan={turn.missionPlan}
                     />
                   )}
                 </li>
