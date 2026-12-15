@@ -1,121 +1,95 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "project": "KLYX",
-  "updatedAt": "2026-12-14T17:26:00+01:00",
+  "updatedAt": "2026-12-15",
   "repository": {
     "github": "klyxxx/klyx",
-    "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
+    "localPath": "C:\\\\Users\\\\fenjo\\\\Documents\\\\klyx",
     "defaultBranch": "main",
     "workingBranch": "feat/unified-mission-platform-foundation",
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
+    "headShaBeforeDocumentationCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6",
     "merged": false
   },
   "product": {
-    "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
-    "launchMarket": "Belgium",
-    "expansionApproach": "Progressive, validated market by market",
+    "vision": "Universal AI assistant that understands, plans, selects typed capabilities, executes authorized tasks and verifies results.",
+    "identity": "assistant-first; not marketplace-first",
+    "legacyMarketplace": "retired from primary UX; legacy service domains and data preserved as secondary capabilities",
+    "accountModel": {
+      "principalAccountOwnsBilling": true,
+      "profilesShareEntitlements": true,
+      "signupRoleSelection": "removed",
+      "temporaryAuthMetadata": "account_type=client is kept only for legacy schema compatibility; never use it as business authorization"
+    },
+    "commercialModel": {
+      "freeAccess": "planned",
+      "perCapabilityAccessHours": 24,
+      "optionalSubscription": "planned",
+      "ownership": "principal account across all profiles",
+      "status": "not implemented or commercially validated"
+    },
     "requiredPlatforms": [
       "web",
       "mobile",
       "desktop"
-    ],
-    "commercialModel": {
-      "freeAccess": "planned",
-      "perToolAccessHours": 24,
-      "optionalSubscription": "planned",
-      "status": "not yet implemented or commercially validated"
-    }
+    ]
   },
   "platforms": {
     "web": {
       "stack": "Next.js",
-      "state": "existing web application and PWA",
-      "personalMissionUi": "implemented in PR 1003 for web chat"
+      "state": "existing application; public landing and signup are assistant-first"
     },
     "mobile": {
-      "stack": "Expo 57 / React Native 0.86",
-      "state": "existing native client",
-      "personalMissionUi": "mission dossier/status parity not yet implemented"
+      "stack": "Expo / React Native",
+      "state": "existing client; mission continuity parity pending"
     },
     "desktop": {
-      "stack": "to be selected after shared contracts stabilize",
-      "state": "native Windows/macOS application not yet present"
+      "stack": "not selected",
+      "state": "native Windows/macOS client not yet present"
     }
   },
+  "preservedAuthorities": [
+    "Supabase Auth, principal accounts and profiles",
+    "conversation and consent-aware memory/preferences",
+    "klyx_workflows, klyx_workflow_steps, klyx_workflow_events",
+    "ops_durable_jobs",
+    "ops_events, Human Operations and incident engine",
+    "canonical KLYX ledger and Stripe",
+    "Next.js web and Expo mobile clients"
+  ],
   "implementation": {
-    "architectureRule": "Extend existing systems; do not rebuild or duplicate identity, memory, workflow queue, ledger, or backend.",
-    "existingAuthorities": [
-      "Supabase Auth and profiles",
-      "klyx_workflows / klyx_workflow_steps / klyx_workflow_events",
-      "ops_durable_jobs",
-      "ops_events and Human Operations",
-      "existing Stripe and canonical ledger",
-      "existing Next.js web and Expo mobile clients"
-    ],
-    "personalMission": {
-      "status": "partially implemented in open PR 1003",
-      "intent": "personal_task",
-      "workflowMode": "personal",
-      "webWorkflowStatus": "visible in conversation UI",
-      "productionMigrationApplied": false,
-      "providerSearchHandler": "not implemented",
-      "resultArtifactPersistence": "not implemented",
-      "mobileMissionUi": "not implemented",
-      "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
-    },
-    "remaining": [
-      "Fix latest KLYX UX / Visual Certification failure",
-      "Implement first typed non-sensitive durable-job handler",
-      "Persist and verify result artifacts",
-      "Implement mobile mission dossier and resume behavior",
-      "Implement tool registry, 24-hour entitlement, quotas and optional subscription",
-      "Build native desktop client",
-      "Run user validation and measure per-mission costs"
-    ]
+    "publicLanding": "assistant-first",
+    "publicSessionActions": "generic signup; no client/provider role query",
+    "signup": "universal account without visible marketplace role selector",
+    "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
+    "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
+    "genericCapabilityRegistry": "not yet implemented",
+    "genericDurableCapabilityHandler": "not yet implemented",
+    "artifactPersistenceAndVerification": "generic artifact pipeline not yet implemented",
+    "mobileMissionParity": "pending",
+    "desktopClient": "pending",
+    "productionMigrationsApplied": false
   },
-  "ci": {
-    "verifiedHeadSha": "5f93d3ebadf3a144eeb7eddc06bf568df8638fd1",
-    "completedCertifications": {
-      "security": "success",
-      "providerStorageGolden": "success",
-      "tolgeeCatalog": "success",
-      "autonomousOffline": "success",
-      "deterministicDemandEarnDurableEngine": "success",
-      "goldenPath": "success",
-      "completeDemandEarnEngine": "success",
-      "k6ApacheBenchPerformance": "success"
-    },
-    "browserVerification": "cancelled-before-browser-start due to shared GitHub Actions concurrency with PR 1006; rerun required",
-    "uxVisualCertification": "not yet run on current HEAD; previous failure on 2b400a9 was diagnosed as long starter suggestion wrapping; label shortened on 5f93d3e",
-    "stripeTestSpecializedRuns": "skipped by workflow conditions",
-    "stripeLivePaymentExecuted": false
-  },
-  "costs": {
-    "zeroCostConstructionRequired": false,
-    "paidServicesAllowed": true,
-    "paidServicesPolicy": "Explicitly approved, budgeted, capped and measured; never enable spending or recurring plans silently.",
-    "zeroMode": "Retained for deterministic tests that must not call external providers.",
-    "guardedMode": "Intended for approved paid providers with quotas, budgets and telemetry."
+  "branchHistory": {
+    "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
+    "providerSearchVerticalCommit": "637043e7a82d921bfe2ae4358fc5ddb8bdb209f8",
+    "providerSearchMergeCommit": "933cc0d16d9aac2f0497c57848512a1902488cae",
+    "providerSearchRevertCommit": "b05fcc412b7f5f638e797a8fd1de1e50e0734603",
+    "publicHomeJsxFixCommit": "ec27e3188c162e982b7365a24d9b5abd6034f062",
+    "signupUniversalCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6"
   },
   "safety": {
     "llmIsBusinessAuthority": false,
     "arbitraryPromptToActionDispatch": false,
-    "automaticExecutionAllowedForSensitiveActions": false,
-    "explicitConfirmationRequired": [
-      "market publication",
-      "final provider selection",
-      "booking",
-      "payment",
-      "refund or financially sensitive cancellation",
-      "other sensitive or legally engaging external actions"
-    ],
-    "verifiedEvidenceRequiredForCompletion": true,
-    "neverExposeSecrets": true,
+    "automaticSensitiveExecutionAllowed": false,
+    "verifiedEvidenceRequiredForMissionCompletion": true,
     "productionMigrationsRequireExplicitApproval": true,
-    "productionDeploymentsRequireExplicitApproval": true
+    "productionDeploymentsRequireExplicitApproval": true,
+    "stripeLiveRequiresExplicitApproval": true,
+    "noUnapprovedRecurringSpend": true,
+    "legacyDataDeletionRequiresConsumerAudit": true
   },
   "verificationCommands": [
     "npm.cmd test",
@@ -125,8 +99,14 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "After PR #1006 finishes its shared E2E run, trigger a fresh KLYX E2E run for PR #1003 HEAD 5f93d3ebadf3a144eeb7eddc06bf568df8638fd1; verify Playwright browser and UX visual certification on the same SHA.",
-    "doNotStartNewFeatureBefore": "Latest PR #1003 HEAD has green browser and UX visual certification, with all other required checks green."
+    "task": "Check current branch HEAD and CI, run unit/integration tests, TypeScript, production build and E2E/UX certification for the universal public landing and signup changes.",
+    "followingTask": "Audit intent routing, conversation, memory, principal-account/profile context, Supabase workflow repository and durable jobs; then define a typed universal capability registry.",
+    "doNot": [
+      "Do not build personal_provider_search as next feature.",
+      "Do not delete legacy data or migrations before a full consumer audit.",
+      "Do not apply production migrations or deploy production.",
+      "Do not activate Stripe LIVE or unapproved paid providers."
+    ]
   },
   "secretsIncluded": false
 }
