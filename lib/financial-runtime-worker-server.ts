@@ -15,13 +15,6 @@ import {
 } from "@/lib/durable-jobs-server";
 import { sendKlyxDeduplicatedEmail } from "@/lib/email/deduplicated-delivery";
 import { reconcileCentralFinancialTruth } from "@/lib/financial-ledger-reconciliation-server";
-import {
-  closeVerifiedPersonalMission,
-  completePendingPersonalMissionClosures,
-  markPersonalProviderSearchActionExecuted,
-  markPersonalProviderSearchActionFailed,
-  processPersonalProviderSearchJob,
-} from "@/lib/personal-mission-provider-search-server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const SHA_RE = /^[0-9a-f]{40}$/i;
@@ -32,8 +25,6 @@ const FINANCIAL_RECONCILIATION_JOB =
   "financial_reconciliation";
 const CRITICAL_ALERT_JOB =
   "critical_alert_delivery";
-const PERSONAL_PROVIDER_SEARCH_JOB =
-  "personal_provider_search";
 
 type SchedulerConfigRow = {
   enabled: boolean;
@@ -80,10 +71,6 @@ type TickCounters = {
   failed: number;
   alertDeliveries: number;
   alertDeliveryFailures: number;
-  personalProviderSearchCompleted: number;
-  personalProviderSearchFailed: number;
-  personalMissionClosures: number;
-  personalMissionClosureFailures: number;
 };
 
 function deployedSha(): string {
@@ -597,14 +584,8 @@ async function processClaimedJob(input: {
   completed: boolean;
   alertDelivered: boolean;
   alertFailed: boolean;
-  personalProviderSearchCompleted: boolean;
-  personalProviderSearchFailed: boolean;
-  personalMissionClosureFailed: boolean;
 }> {
   const { job, workerId, alertEmail } = input;
-  let personalSearch:
-    | Awaited<ReturnType<typeof processPersonalProviderSearchJob>>
-    | null = null;
 
   try {
     let resultRef = `job:${job.jobType}:completed`;
@@ -616,15 +597,10 @@ async function processClaimedJob(input: {
       await processCriticalAlertJob(job, alertEmail);
       alertDelivered = true;
       resultRef = "critical-alert:delivered";
-    } else if (job.jobType === PERSONAL_PROVIDER_SEARCH_JOB) {
-      personalSearch = await processPersonalProviderSearchJob(job);
-      resultRef = personalSearch.resultRef;
     } else {
       throw new Error("KLYX_FINANCIAL_WORKER_JOB_TYPE_UNSUPPORTED");
     }
 
-    // The durable job must be acknowledged first. The proof-only workflow
-    // closure RPC requires status=succeeded and the exact persisted result_ref.
     await completeKlyxDurableJob({
       jobId: job.jobId,
       leaseToken: job.leaseToken,
@@ -632,57 +608,19 @@ async function processClaimedJob(input: {
       resultRef,
     });
 
-    let personalMissionClosureFailed = false;
-    if (personalSearch) {
-      try {
-        await markPersonalProviderSearchActionExecuted({
-          actionId: personalSearch.actionId,
-          accountId: personalSearch.accountId,
-          workflowId: personalSearch.workflowId,
-          jobId: job.jobId,
-          artifact: personalSearch.artifact,
-        });
-      } catch {
-        // The succeeded job and immutable artifact are preserved. The next
-        // tick's recovery sweep repairs the workflow action from the artifact.
-        personalMissionClosureFailed = true;
-      }
-
-      if (!personalMissionClosureFailed && personalSearch.artifact.resultCount > 0) {
-        try {
-          await closeVerifiedPersonalMission({
-            accountId: personalSearch.accountId,
-            workflowId: personalSearch.workflowId,
-            jobId: job.jobId,
-          });
-        } catch {
-          // The next tick's recovery sweep retries proof-only closure.
-          personalMissionClosureFailed = true;
-        }
-      }
-    }
-
     return {
       completed: true,
       alertDelivered,
       alertFailed: false,
-      personalProviderSearchCompleted: Boolean(personalSearch),
-      personalProviderSearchFailed: false,
-      personalMissionClosureFailed,
     };
   } catch (error) {
     const code = durableJobErrorCode(error);
 
     const permanent =
       code.includes("PAYLOAD_INVALID") ||
-      code.includes("INVALID") ||
-      code.includes("NOT_AUTHORIZED") ||
-      code.includes("SCOPE_INVALID") ||
-      code.includes("MISMATCH") ||
-      code.includes("NOT_FOUND") ||
       code.includes("JOB_TYPE_UNSUPPORTED");
 
-    const transition = await failKlyxDurableJob({
+    await failKlyxDurableJob({
       jobId: job.jobId,
       leaseToken: job.leaseToken,
       workerId,
@@ -690,31 +628,10 @@ async function processClaimedJob(input: {
       retryable: !permanent,
     });
 
-    if (
-      job.jobType === PERSONAL_PROVIDER_SEARCH_JOB &&
-      transition.status === "dead_lettered"
-    ) {
-      const actionId = payloadText(job.payload, "actionId");
-      const workflowId = payloadText(job.payload, "workflowId");
-      try {
-        await markPersonalProviderSearchActionFailed({
-          actionId,
-          workflowId,
-          errorCode: code,
-        });
-      } catch {
-        // Keep the durable job's DLQ state authoritative; operations can
-        // reconcile a stale action record without losing the job failure.
-      }
-    }
-
     return {
       completed: false,
       alertDelivered: false,
       alertFailed: job.jobType === CRITICAL_ALERT_JOB,
-      personalProviderSearchCompleted: false,
-      personalProviderSearchFailed: job.jobType === PERSONAL_PROVIDER_SEARCH_JOB,
-      personalMissionClosureFailed: false,
     };
   }
 }
@@ -736,10 +653,6 @@ export async function runFinancialRuntimeTick(): Promise<{
     failed: 0,
     alertDeliveries: 0,
     alertDeliveryFailures: 0,
-    personalProviderSearchCompleted: 0,
-    personalProviderSearchFailed: 0,
-    personalMissionClosures: 0,
-    personalMissionClosureFailures: 0,
   };
 
   counters.reconciliationEnqueued =
@@ -754,7 +667,6 @@ export async function runFinancialRuntimeTick(): Promise<{
     jobTypes: [
       FINANCIAL_RECONCILIATION_JOB,
       CRITICAL_ALERT_JOB,
-      PERSONAL_PROVIDER_SEARCH_JOB,
     ],
     limit: 20,
     leaseSeconds: 240,
@@ -782,28 +694,10 @@ export async function runFinancialRuntimeTick(): Promise<{
     if (result.alertFailed) {
       counters.alertDeliveryFailures += 1;
     }
-    if (result.personalProviderSearchCompleted) {
-      counters.personalProviderSearchCompleted += 1;
-    }
-    if (result.personalProviderSearchFailed) {
-      counters.personalProviderSearchFailed += 1;
-    }
-    if (result.personalMissionClosureFailed) {
-      counters.personalMissionClosureFailures += 1;
-    }
-  }
-
-  try {
-    counters.personalMissionClosures =
-      await completePendingPersonalMissionClosures();
-  } catch {
-    counters.personalMissionClosureFailures += 1;
   }
 
   const workerStatus =
-    counters.failed > 0 || counters.personalMissionClosureFailures > 0
-      ? "degraded"
-      : "healthy";
+    counters.failed > 0 ? "degraded" : "healthy";
 
   await recordRuntimeHeartbeat({
     component: "financial_durable_worker",
@@ -817,13 +711,6 @@ export async function runFinancialRuntimeTick(): Promise<{
         counters.reconciliationEnqueued,
       alertsEnqueued: counters.alertsEnqueued,
       sentinelEnqueued: counters.sentinelEnqueued,
-      personalProviderSearchCompleted:
-        counters.personalProviderSearchCompleted,
-      personalProviderSearchFailed:
-        counters.personalProviderSearchFailed,
-      personalMissionClosures: counters.personalMissionClosures,
-      personalMissionClosureFailures:
-        counters.personalMissionClosureFailures,
     },
   });
 

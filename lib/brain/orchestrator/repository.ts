@@ -328,7 +328,6 @@ export async function proposeWorkflowAction(params: {
   workflow: WorkflowSnapshot;
   actionType: WorkflowActionType;
   idempotencyKey: string;
-  proposedBy?: "assistant" | "user" | "server" | "system";
   input?: Record<string, unknown>;
 }): Promise<{
   id: string;
@@ -350,7 +349,7 @@ export async function proposeWorkflowAction(params: {
       action_type: params.actionType,
       mutation_class: policy.mutationClass,
       requires_confirmation: policy.requiresConfirmation,
-      proposed_by: params.proposedBy ?? "assistant",
+      proposed_by: "assistant",
       executor: policy.executor,
       status,
       idempotency_key: params.idempotencyKey,
@@ -397,28 +396,4 @@ export async function proposeWorkflowAction(params: {
     requiresConfirmation: Boolean(data.requires_confirmation),
     automaticExecutionAllowed: false,
   };
-}
-
-export async function findWorkflowById(params: {
-  accountId: string;
-  workflowId: string;
-  profileId?: string;
-}): Promise<WorkflowSnapshot | null> {
-  let query = supabaseAdmin
-    .from("klyx_workflows")
-    .select(
-      "id, account_id, profile_id, conversation_id, mode, current_step, status, version, context, created_at, updated_at"
-    )
-    .eq("id", params.workflowId)
-    .eq("account_id", params.accountId);
-
-  if (params.profileId) {
-    query = query.eq("profile_id", params.profileId);
-  }
-
-  const { data, error } = await query.maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-
-  return snapshotFromRow(data as WorkflowRow);
 }

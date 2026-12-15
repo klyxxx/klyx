@@ -19,7 +19,6 @@ import { KLYX_ASSISTANT_MESSAGE_MAX_LENGTH } from "@/lib/klyx-assistant-message-
 import { supabase } from "@/lib/supabase";
 
 import AssistantComposer from "./AssistantComposer";
-import PersonalProviderSearchAction from "./PersonalProviderSearchAction";
 import ReadyForSearchSummary from "./ReadyForSearchSummary";
 import SuggestionGroup, { type AssistantSuggestion } from "./SuggestionGroup";
 import {
@@ -884,17 +883,6 @@ export default function AssistantThread() {
                   )}
                 </li>
               ))}
-
-              {payload?.workflow?.mode === "personal" &&
-                payload.workflow.id && (
-                  <li key="personal-provider-search">
-                    <PersonalProviderSearchAction
-                      workflowId={payload.workflow.id}
-                      currentStep={payload.workflow.currentStep ?? "intention"}
-                      locale={locale}
-                    />
-                  </li>
-                )}
 
               {busy && (
                 <li>
