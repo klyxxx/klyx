@@ -41,7 +41,7 @@ Une seule architecture. Étendre les autorités existantes. Pas de deuxième que
 - **#1009** — https://github.com/klyxxx/klyx/pull/1009  
   ADR d'extension du ledger commercial. OPEN / non-draft, empilée sur #1008. Elle recommande d'étendre le ledger existant ; aucun runtime ni migration dans cette PR.
 - **#1010** — https://github.com/klyxxx/klyx/pull/1010  
-  Branche `feat/klyx-personal-provider-search-adapter`, HEAD initial `40969292d7d976acd8d612026e33c27738d85be9`, base SHA `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`. OPEN / DRAFT, GitHub indiquait mergeable=true. Le dernier contrôle n'avait retourné aucun workflow ; aucun succès CI ne doit être présumé.
+  Branche `feat/klyx-personal-provider-search-adapter`, HEAD initial `40969292d7d976acd8d612026e33c27738d85be9`, base SHA `a0d0153756e4a5cc8ac6c97fd196b5e74e58decc`. OPEN / DRAFT, GitHub indiquait mergeable=true. Aucun workflow n'est retourné : E2E et Complete Engine filtrent les PR sur base `main`, tandis que #1010 cible #1003. Il faut déclencher un workflow_dispatch sur le SHA exact si l'outil d'action est disponible, ou attendre que la PR puisse cibler main. Aucun succès CI n'est présumé.
 
 Ne fusionne pas automatiquement les PR empilées et respecte les bases/dépendances.
 
