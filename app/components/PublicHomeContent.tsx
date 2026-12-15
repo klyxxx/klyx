@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Camera,
-  CheckCircle2,
   Download,
   Mic,
   ShieldCheck,
@@ -63,7 +62,7 @@ export default function PublicHomeContent() {
       </header>
 
       <section className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-6xl flex-col items-center justify-center px-5 py-16 text-center sm:px-8 sm:py-24">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2563EB]">
           {t("heroBadge")}
         </p>
 
@@ -86,7 +85,7 @@ export default function PublicHomeContent() {
             </span>
 
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2563EB]">
                 {t("assistantLabel")}
               </p>
               <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
@@ -125,7 +124,7 @@ export default function PublicHomeContent() {
       <section className="border-y border-border/70 bg-muted/30">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2563EB]">
               {t("journeyEyebrow")}
             </p>
             <h2 className="mt-3 text-3xl font-bold tracking-[-0.045em] sm:text-4xl">
@@ -160,7 +159,7 @@ export default function PublicHomeContent() {
           </div>
 
           <div className="mt-10 flex items-start gap-3 rounded-2xl border border-border bg-background p-5">
-            <ShieldCheck size={20} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
+            <ShieldCheck size={20} className="mt-0.5 shrink-0 text-[#2563EB]" />
             <div>
               <p className="font-semibold">{t("safetyTitle")}</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -173,7 +172,7 @@ export default function PublicHomeContent() {
 
       <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2563EB]">
             {t("joinEyebrow")}
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-[-0.045em] sm:text-4xl">
@@ -184,55 +183,27 @@ export default function PublicHomeContent() {
           </p>
         </div>
 
-        <div className="mx-auto mt-9 grid max-w-4xl gap-4 md:grid-cols-2">
-          <article className="rounded-[1.6rem] border border-border bg-card p-6 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
-              {t("clientLabel")}
-            </p>
-            <h3 className="mt-2 text-xl font-bold">{t("clientTitle")}</h3>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              {t("clientDescription")}
-            </p>
-            <Link
-              href="/signup?type=client"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition hover:bg-blue-500"
-            >
-              {t("clientCta")}
-              <ArrowRight size={16} />
-            </Link>
-          </article>
-
-          <article className="rounded-[1.6rem] border border-border bg-card p-6 sm:p-7">
-            <Link
-              href="/signup?type=provider"
-              className="mt-6 inline-flex text-xs font-black uppercase tracking-[0.18em] text-blue-600 transition hover:text-blue-500 dark:text-blue-400"
-            >
-              {t("providerLabel")}
-            </Link>
-            <h3 className="mt-2 text-xl font-bold">{t("providerTitle")}</h3>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              {t("providerDescription")}
-            </p>
-            <Link
-              href="/signup?type=provider"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-bold transition hover:bg-muted"
-            >
-              {t("providerCta")}
-              <ArrowRight size={16} />
-            </Link>
-          </article>
+        <div className="mx-auto mt-9 max-w-3xl rounded-[1.6rem] border border-border bg-card p-6 text-center sm:p-8">
+          <h3 className="text-xl font-bold">{t("clientTitle")}</h3>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+            {t("clientDescription")}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <span>{t("clientBenefitAssistant")}</span>
+            <span>{t("clientBenefitCompare")}</span>
+            <span>{t("clientBenefitTracking")}</span>
+          </div>
+          <div className="mt-6">
+            <PublicSessionActions />
+          </div>
         </div>
-
-        <div className="mx-auto mt-5 flex max-w-4xl items-start gap-3 px-1 text-sm leading-6 text-muted-foreground">
-          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
-          <p>{t("roleNote")}</p>
         </div>
       </section>
 
       <section className="border-t border-border/70">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2563EB]">
               {t("deviceEyebrow")}
             </p>
             <h2 className="mt-3 max-w-2xl text-2xl font-bold tracking-[-0.035em] sm:text-3xl">
@@ -243,7 +214,7 @@ export default function PublicHomeContent() {
             </p>
             <Link
               href="/install"
-              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-500 dark:text-blue-400"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#2563EB] hover:opacity-80"
             >
               {t("deviceOptions")}
               <ArrowRight size={16} />
@@ -285,7 +256,7 @@ function JourneyStep({
 }) {
   return (
     <article className="border-t border-border pt-5">
-      <span className="text-xs font-bold tracking-[0.18em] text-blue-600 dark:text-blue-400">
+      <span className="text-xs font-bold tracking-[0.18em] text-[#2563EB]">
         {number}
       </span>
       <h3 className="mt-3 text-lg font-bold">{title}</h3>
