@@ -21,6 +21,75 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 const ROUTE = "/api/memory/universal";
 const MAX_REQUEST_BYTES = 8 * 1024;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype ||
+      Object.getPrototypeOf(value) === null)
+  );
+}
+
+async function readBoundedJson(request: Request): Promise<unknown> {
+  const declaredLength = request.headers.get("content-length");
+
+  if (declaredLength) {
+    const parsedLength = Number(declaredLength);
+    if (
+      Number.isFinite(parsedLength) &&
+      parsedLength > MAX_REQUEST_BYTES
+    ) {
+      throw new Error("KLYX_UNIVERSAL_MEMORY_REQUEST_TOO_LARGE");
+    }
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) {
+    throw new Error("KLYX_UNIVERSAL_MEMORY_REQUEST_INVALID");
+  }
+
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let byteLength = 0;
+  let body = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      byteLength += value.byteLength;
+      if (byteLength > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        throw new Error("KLYX_UNIVERSAL_MEMORY_REQUEST_TOO_LARGE");
+      }
+
+      body += decoder.decode(value, { stream: true });
+    }
+
+    body += decoder.decode();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "KLYX_UNIVERSAL_MEMORY_REQUEST_TOO_LARGE"
+    ) {
+      throw error;
+    }
+
+    throw new Error("KLYX_UNIVERSAL_MEMORY_REQUEST_INVALID", {
+      cause: error,
+    });
+  } finally {
+    reader.releaseLock();
+  }
+
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    throw new Error("KLYX_UNIVERSAL_MEMORY_REQUEST_INVALID");
+  }
+}
+
 
 function publicError(error: unknown): {
   message?: string;
