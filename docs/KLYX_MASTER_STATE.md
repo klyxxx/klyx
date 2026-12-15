@@ -1,577 +1,198 @@
-# KLYX MASTER STATE — Continuity Pack 1.0
+# KLYX — MASTER STATE
+Version du dossier de continuité : 2.0
+Dernière vérification distante : 14 décembre 2026
+Dépôt : https://github.com/klyxxx/klyx
+Branche de travail active : `feat/unified-mission-platform-foundation`
+PR active : https://github.com/klyxxx/klyx/pull/1003
 
-Last continuity update: 14 August 2026
+> **Source de vérité pour les prochaines conversations.** Lire ce fichier avant toute proposition ou modification, puis vérifier l'état réel de la branche et de la CI. Ce document est un instantané daté, pas une preuve que les éléments en attente ont été fusionnés ou déployés.
+>
+> Ce fichier remplace l'ancien état du 14 août 2026. Les anciennes indications « étape 13.61 en attente » et « budget de construction obligatoirement égal à 0 € » sont obsolètes.
 
-## 1. Project identity
+## 1. Vision produit
 
-Project: KLYX
+KLYX devient un assistant IA qui aide les personnes à accomplir leurs tâches quotidiennes, pas seulement à trouver un prestataire ou obtenir une réponse.
 
-Local repository:
-C:\Users\fenjo\Documents\klyx
+L'utilisateur exprime un objectif en langage naturel. KLYX comprend le résultat attendu et les contraintes, prépare un plan, sélectionne les capacités/outils adaptés, demande les informations et autorisations nécessaires, exécute les étapes autorisées, vérifie les résultats avec des preuves et permet de reprendre la mission depuis les plateformes KLYX.
 
-GitHub:
-klyxxx/klyx
+Les services et réservations existants restent un domaine important de KLYX. La nouvelle plateforme de missions personnelles doit étendre le produit existant, pas supprimer le marketplace, les profils client/prestataire ou les flux de réservation.
 
-Default branch:
-main
+Premiers domaines personnels à tester : comparaison avant achat, organisation quotidienne et préparation de démarches administratives. Ces cas sont des orientations produit, pas une validation commerciale.
 
-Primary market:
-Brussels, Belgium
+## 2. Plateformes exigées
 
-Primary language:
-French
+Les trois surfaces font partie de la vision produit :
 
-Core vision:
+| Surface | État observé |
+|---|---|
+| Web | Application Next.js existante ; PWA installable existante |
+| Mobile | Application Expo / React Native existante (Expo 57, React Native 0.86 dans le package mobile) |
+| PC | Application desktop native Windows/macOS non identifiée dans le dépôt au dernier audit ; à construire après stabilisation des contrats partagés |
 
-KLYX doit devenir le premier assistant IA qui organise tous les services du quotidien à la place de l'utilisateur.
+Une seule identité, une seule mémoire autorisée, une seule source de données, les mêmes missions et les mêmes droits doivent être utilisés sur les trois surfaces. Les interfaces doivent être adaptées à chaque écran ; ne pas créer trois backends indépendants.
 
-Initial service categories:
+## 3. Règle d'architecture
 
-- Babysitting
-- Ménage
-- Déménagement
-- Bricolage
+**Étendre l'existant. Ne pas reconstruire KLYX.**
 
-Commercial objective:
+Réutiliser les autorités existantes :
+- Supabase Auth, comptes et profils ;
+- mémoire et préférences actuelles, avec leurs contrôles de consentement ;
+- `klyx_workflows`, `klyx_workflow_steps` et `klyx_workflow_events` pour les workflows persistés ;
+- `ops_durable_jobs` pour les tâches durables, leases, idempotence, retries et DLQ ;
+- `ops_events`, Human Operations, monitoring et moteur d'incidents pour l'audit et les blocages ;
+- Stripe et le ledger canonique pour les opérations financières ;
+- clients Web Next.js et mobile Expo existants.
 
-100 000 € de revenus au plus tard le 1er août 2029.
+Ne pas introduire une deuxième queue, un deuxième ledger, une deuxième autorité d'identité ou une deuxième mémoire utilisateur. Le moteur `lib/durable-orchestration-engine.ts` certifié avec adaptateurs en mémoire ne doit pas être décrit comme un repository Supabase de production. Le repository connecté aux RPC Supabase est `lib/brain/orchestrator/repository.ts`.
 
-Current financial constraint:
+## 4. État réel de la transformation — PR #1003
 
-Development must remain possible at 0 € until the founder has income.
-Paid OpenAI API calls must remain disabled unless deliberately re-enabled later.
+PR : https://github.com/klyxxx/klyx/pull/1003  
+Titre : **Start KLYX personal mission experience**  
+État lors de la dernière vérification : ouverte, en brouillon, non fusionnée.  
+Branche : `feat/unified-mission-platform-foundation`  
+HEAD vérifié : `2b400a90202698a8978b9e90594f4f17ce57b2d0`
 
----
+La PR contient 21 fichiers modifiés et une première tranche applicative de la nouvelle expérience :
+- ajoute l'intention `personal_task` au routeur d'intentions ;
+- étend le workflow Supabase existant au mode `personal` ;
+- persiste la mission et son parcours intention → compréhension → plan → exécution → vérification → clôture ;
+- relie la création/reprise du workflow à `/api/brain/converse` ;
+- affiche un statut de mission dans l'expérience conversationnelle Web ;
+- demande au modèle de préparer un plan sans prétendre qu'une action externe a déjà été réalisée ;
+- ajoute des tests unitaires et des contrats d'intégration ;
+- met à jour Next.js et `eslint-config-next` à 16.5.1 et Vitest à 4.1.12 sur cette branche.
 
-## 2. Technical stack
+Deux migrations de cette PR :
+- `supabase/migrations/20261214150000_klyx_personal_mission_workflow.sql`
+- `supabase/migrations/20261214160000_klyx_personal_mission_verified_completion.sql`
 
-- Next.js 16.2.12
-- App Router
-- TypeScript
-- Turbopack
-- Tailwind CSS
-- Supabase
-- Stripe
-- Stripe Connect
-- Sumsub foundation
-- Vercel
-- GitHub
-- Vitest
-- Windows 10 / PowerShell
+La deuxième migration ferme le chemin de fausse complétion : une mission personnelle ne peut pas passer à la clôture par la transition générique. La RPC serveur `klyx_complete_personal_workflow` exige un reçu de vérification typé, lié à un job durable réussi, au même compte et au même workflow, avec référence de résultat et empreinte SHA-256. L'accès à cette RPC est réservé à `service_role`.
 
-Local project path:
+**Limites à ne pas masquer :**
+- le handler `personal_provider_search` et la persistance des artefacts de résultats ne sont pas encore implémentés ; le parcours ne réalise donc pas encore une recherche de prestataires de bout en bout ;
+- l'interface mobile n'affiche pas encore le dossier et le statut des missions personnelles ; la parité Web/mobile n'est pas terminée ;
+- l'application desktop native n'est pas incluse ;
+- l'accès aux outils pendant 24 h, le registre commercial d'outils, les quotas et l'abonnement facultatif ne sont pas encore livrés ;
+- la PR et ses migrations ne sont pas fusionnées ni appliquées à Supabase de production.
 
-C:\Users\fenjo\Documents\klyx
+La PR n'est donc pas le produit KLYX complet. C'est la première tranche persistée de la transformation.
 
-Standard verification commands:
+## 5. État de validation CI sur le HEAD vérifié
 
+Run KLYX E2E observé sur le HEAD `2b400a9` :
+https://github.com/klyxxx/klyx/actions/runs/49329478185
+
+Résultats observés :
+- tests unitaires et intégration : réussite dans le job de vérification navigateur ;
+- TypeScript : réussite ;
+- build de production : réussite ;
+- Playwright browser verification : réussite ;
+- KLYX Security Certification : réussite ;
+- KLYX Golden Path : réussite ;
+- KLYX Complete Engine Certification : réussite ;
+- KLYX Performance Certification : réussite ;
+- KLYX Provider Storage Golden : réussite ;
+- KLYX Autonomous Offline Certification : réussite ;
+- KLYX Tolgee Catalog Certification : réussite ;
+- **KLYX UX / Visual Certification : échec** (étape « Run UX visual certification »).
+
+Le workflow global KLYX E2E est donc en échec à cause de la certification visuelle UX, même si le job Playwright principal réussit. La cause exacte doit être lue dans le rapport/artifact de cette exécution ; ne pas la deviner.
+
+Les deux certifications spécialisées Stripe TEST observées ont été ignorées par leurs conditions de déclenchement. Aucun paiement Stripe LIVE n'a été exécuté.
+
+## 6. Prochaine action exacte
+
+**Ne pas commencer une nouvelle grande fonctionnalité avant d'avoir traité l'état CI actuel.**
+
+1. Vérifier que la PR est toujours ouverte et que son HEAD n'a pas changé.
+2. Ouvrir le rapport/artifact du job « KLYX UX / Visual Certification » du run ci-dessus et identifier les assertions visuelles exactes en échec.
+3. Corriger uniquement la cause démontrée, sur la branche existante `feat/unified-mission-platform-foundation`.
+4. Relancer les vérifications pertinentes et attendre un état CI entièrement vert sur le dernier HEAD.
+5. Mettre à jour ce dossier de continuité avec le nouveau HEAD, les preuves et la prochaine tâche.
+
+Après cette correction, la prochaine évolution fonctionnelle prioritaire est de relier une première action non sensible à un handler explicitement typé sur `ops_durable_jobs`, avec idempotence, contrôle de permissions, budget, stockage du résultat et preuve vérifiable. Ne jamais marquer la mission terminée avant vérification effective.
+
+## 7. Modèle produit et commercial
+
+Orientations actuelles :
+- assistant conversationnel central, pas un marketplace classique comme écran d'entrée ;
+- compte unique et profils KLYX multiples ;
+- mémoire personnelle contrôlée et mission indépendante de la conversation ;
+- outils sélectionnés selon la demande ;
+- accès gratuit, achat ponctuel d'un outil pour 24 h et abonnement facultatif envisagés ;
+- Belgique comme marché de lancement à tester, puis expansion progressive vers les marchés européens adaptés, notamment francophones.
+
+Le modèle d'accès 24 h, les tarifs, les quotas, la rentabilité par mission et la volonté de payer restent à construire et à valider. Ne pas présenter ces éléments comme déjà disponibles ou validés. Ne pas fixer les prix avant mesure des coûts réels et tests utilisateurs.
+
+## 8. Budget et fournisseurs
+
+La contrainte générale de construction à 0 € est **supprimée**.
+
+Les services payants, API et outils professionnels peuvent être utilisés lorsqu'ils apportent une capacité réelle. Règles :
+- dépenses de construction autorisées dans un budget explicite et suivi ;
+- chaque capacité payante doit avoir un coût mesuré, des quotas et des plafonds ;
+- le mode `zero` reste utile pour les tests qui doivent garantir zéro appel externe ;
+- le mode `guarded` est l'orientation pour les fournisseurs payants approuvés, avec limites et télémétrie ;
+- ne pas activer silencieusement un abonnement, augmenter un plan, dépasser un quota ou déclencher une dépense ;
+- ne pas présumer que les clés ou fournisseurs payants sont configurés ou actifs : vérifier leur état sans révéler de secret.
+
+Le zéro euro n'est plus un objectif obligatoire ; les dépenses incontrôlées ne sont pas autorisées pour autant.
+
+## 9. Invariants de sécurité non négociables
+
+- Le LLM comprend, reformule et propose ; il n'est pas l'autorité métier et ne peut pas falsifier un résultat.
+- Pas de dispatch arbitraire d'actions depuis un prompt : chaque capacité a un handler typé et explicitement enregistré.
+- Vérifier l'authentification, l'appartenance au compte, les permissions, les quotas et le budget côté serveur.
+- Conserver idempotence, version fencing, leases, audit et reprise sûre après erreur.
+- Pas de complétion sans preuve vérifiée.
+- Confirmation explicite avant publication sur le marché, sélection finale d'un prestataire, réservation, paiement, remboursement/annulation financière ou autre action externe sensible/engageante.
+- Réservation et paiement restent deux frontières distinctes ; confirmer une réservation ne déclenche jamais silencieusement un paiement.
+- Pas de migration Supabase en production ni de déploiement production sans demande/autorisation explicite.
+- Ne jamais afficher, demander ou committer `.env.local`, mots de passe, clés API, tokens ou secrets. Documenter les noms de variables seulement.
+- Ne jamais mettre les mots de passe ou tokens de session dans `localStorage`.
+- Ne jamais utiliser un script d'audit pour écrire dans la base de production.
+
+## 10. Règles de travail pour les prochaines conversations
+
+- Agir comme architecte logiciel et continuer le dépôt existant ; ne pas recommencer le projet.
+- Lire `AGENTS.md`, ce fichier et `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md` avant tout changement.
+- Vérifier le HEAD et la CI les plus récents ; une réussite sur un ancien commit ne valide pas le nouveau.
+- Travailler sur la branche de la PR active, sauf décision contraire motivée.
+- Une évolution à la fois ; diagnostiquer avant de modifier.
+- Fournir les fichiers complets ou un patch PowerShell autonome et robuste, avec chemins exacts.
+- Ne pas avancer si le contrôle courant échoue.
+- Ne pas demander une information déjà présente dans le dépôt ou cette archive.
+- L'utilisateur préfère des instructions directes et des réponses compactes ; automatiser les vérifications sûres lorsque les outils le permettent.
+
+## 11. Vérifications locales habituelles
+
+Depuis la racine du dépôt sous Windows / PowerShell :
+
+```powershell
 npm.cmd test
 npx.cmd tsc --noEmit --pretty false
 npm.cmd run build
+```
 
----
+Si le client mobile est modifié :
 
-## 3. Critical development rules
+```powershell
+npm --prefix mobile run typecheck
+```
 
-The assistant continuing KLYX must follow these rules.
+Ajouter les tests E2E, de sécurité, de migrations isolées ou de charge pertinents selon le changement. Les commandes ci-dessus ne remplacent pas la lecture du statut CI.
 
-1. Act as software architect.
-2. Rewrite complete files or provide complete autonomous patchers.
-3. Never provide fragile partial source fragments for production changes.
-4. Always give exact paths.
-5. Always provide verification commands.
-6. If an error is reported, fix the current step only.
-7. Do not advance while the current step is failing.
-8. If the user says "send codes" without an error, treat the previous step as successful and continue.
-9. Never ask the user to reconfirm a successful build after "send codes".
-10. Prefer one autonomous PowerShell block using:
+Ne pas prétendre avoir exécuté des tests localement si seul GitHub Actions a été consulté.
 
-   & {
-       ...
-   }
+## 12. Sources de continuité à lire
 
-11. A throw must stop the entire pasted block.
-12. Avoid top-level if followed by separately pasted else.
-13. Never use $matches as a normal variable because $Matches is automatic.
-14. Backups must NOT end in .ts, .tsx, .js or .jsx.
-15. Valid backup examples:
+1. `docs/KLYX_MASTER_STATE.md` — état courant, décisions, tâches et limites.
+2. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md` — architecture du moteur de missions.
+3. `docs/KLYX_CONTINUITY_STATE.json` — état machine lisible.
+4. `docs/KLYX_NEXT_SESSION_PROMPT.md` — prompt normal de reprise.
+5. `docs/KLYX_EMERGENCY_PROMPT.txt` — prompt court en cas de perte de contexte.
+6. `docs/KLYX_RECOVERY_GUIDE.md` — procédures de récupération.
 
-   route.ts.13-56.bak
-   index.ts.13-61.bak
-
-16. Never create backup.ts or backup.tsx inside compiled directories.
-17. Prefer regex with \r?\n over exact multiline matching.
-18. Never print secrets.
-19. Never request the user to paste .env.local.
-20. Never put passwords or API secrets in localStorage.
-21. Never make production database writes from audit/checker scripts.
-22. Never casually run linked Supabase migration repair/reset/push commands.
-
----
-
-## 4. Product safety invariants
-
-These are permanent KLYX rules.
-
-The assistant or LLM must NEVER silently:
-
-- publish a market request
-- select a provider
-- create a booking
-- create a payment
-- refund a payment
-- execute another transactional action
-
-Explicit user confirmation is required before:
-
-- market publication
-- provider selection
-- booking
-- payment
-
-Permanent contract:
-
-automaticExecutionAllowed = false
-
-The deterministic Brain remains authoritative until a future explicitly validated migration changes this.
-
----
-
-## 5. Core user journey
-
-Target end-to-end KLYX journey:
-
-User describes need
-→ Brain understands
-→ memory/context
-→ missing information
-→ readiness
-→ market request
-→ provider matching
-→ offers
-→ recommendation
-→ explicit user confirmation
-→ booking
-→ payment
-→ service tracking
-→ completion
-→ review
-
-Long-term differentiators:
-
-1. AI assistant that acts after confirmation
-2. Personal memory
-3. Search from photos
-4. Automatic estimates
-5. One-click reservation
-6. KLYX trust score
-7. Multi-service orchestration
-
----
-
-## 6. Account architecture
-
-Target model:
-
-One primary login
-→ multiple KLYX profiles
-→ one-click switching
-
-Demo profiles historically used:
-
-Mohamed = client
-Youssouf = provider
-
-Requirements:
-
-- roles stored reliably in Supabase
-- no passwords stored in localStorage
-- persistent Supabase session
-- one-click profile switching
-
----
-
-## 7. Database / migrations
-
-Supabase is the primary data layer.
-
-Important tables historically used include:
-
-- profiles
-- services
-- user_services
-- service_profiles
-- bookings
-- favorites
-- messages
-- notifications
-- reviews
-- stores
-
-Migration history was normalized during steps 13.37–13.43.
-
-Canonical local migration:
-
-supabase/migrations/20260814000000_klyx_canonical_baseline.sql
-
-Expected linked migration identity:
-
-20260814000000
-
-Important:
-
-Do NOT casually execute:
-
-- supabase db reset --linked
-- supabase db push --linked
-- supabase migration up --linked
-- supabase migration repair
-- supabase db pull
-
-Migration normalization is considered completed.
-
----
-
-## 8. Payment architecture
-
-Stripe / Stripe Connect foundations are already significantly developed.
-
-Historical completed areas include:
-
-- payment safety contract
-- price proof
-- acceptance
-- payment contract
-- Stripe Connect readiness
-- final payment proof
-- split checkout
-- destination charges
-- KLYX platform fee
-- idempotency
-- webhook safety
-- refund isolation / reconciliation
-- prevention foundations against duplicated payment
-
-Transactional payment operations must always remain confirmation-gated.
-
----
-
-## 9. Brain / LLM state
-
-Important Brain API:
-
-app/api/brain/respond/route.ts
-
-The deterministic Brain currently generates the visible reply.
-
-Relevant APIs historically include:
-
-- /api/brain/actions
-- /api/brain/market-advice/[id]
-- /api/brain/market-publish
-- /api/brain/market-status/[id]
-- /api/brain/memory-context
-- /api/brain/recommend
-- /api/brain/respond
-
-LLM work completed:
-
-13.52
-Brain LLM Foundation Audit
-
-13.53
-LLM Provider Foundation + safety contract
-
-13.54
-OpenAI provider foundation
-
-13.55
-LLM Shadow integration
-
-13.56
-Shadow client isolation / sanitization
-
-13.57
-LLM health foundation
-
-13.58
-Real provider smoke infrastructure
-
-13.59
-Controlled shadow enable/disable scripts
-
-13.60
-Free deterministic mode chosen because paid OpenAI credits are unavailable.
-
-Current operating mode:
-
-KLYX_LLM_SHADOW_ENABLED=0
-
-Paid OpenAI calls:
-DISABLED
-
-The OpenAI integration remains available as future infrastructure but must not block development.
-
----
-
-## 10. Current exact development position
-
-Last confirmed successful step:
-
-13.60
-
-Current step:
-
-13.61 — Brain ↔ Shadow Comparison Observability Foundation
-
-13.61 files created/planned:
-
-lib/brain/shadow/shadow-comparison.ts
-tests/unit/brain-shadow-comparison.test.ts
-scripts/check-step-13-61.ps1
-
-The shadow comparison module is intended to measure:
-
-- deterministic intent
-- shadow intent
-- agreement/disagreement
-- confidence
-- confidence bucket
-
-It must always return:
-
-automaticExecutionAllowed: false
-canInfluenceUserReply: false
-
-Important:
-
-13.61 has NOT yet been explicitly confirmed successful by the user.
-
-Last 13.61 blocker:
-
-.env.local had disappeared and was restored from:
-
-.env.local.13-59.bak
-
-Then the checker found that:
-
-KLYX_LLM_SHADOW_ENABLED=0
-
-was not normalized as expected.
-
-A correction script was supplied to force exactly one occurrence:
-
-KLYX_LLM_SHADOW_ENABLED=0
-
-Next action:
-
-Run:
-
-powershell -ExecutionPolicy Bypass -File .\scripts\check-step-13-61.ps1
-
-If it fails:
-fix 13.61 only.
-
-If the user says "send codes":
-consider 13.61 successful and proceed to 13.62.
-
----
-
-## 11. Environment-file safety
-
-.env.local contains secrets.
-
-Never display its complete contents.
-
-Never ask the user to paste it.
-
-A recovery incident occurred on 14 August 2026.
-
-VS Code history successfully recovered .env.local.
-
-A later available backup was:
-
-.env.local.13-59.bak
-
-Never commit .env.local to GitHub.
-
-Never store secret values in this continuity pack.
-
-Only variable NAMES may be documented.
-
-Potential variables include:
-
-- NEXT_PUBLIC_SUPABASE_URL
-- NEXT_PUBLIC_SUPABASE_ANON_KEY
-- SUPABASE_SERVICE_ROLE_KEY
-- Stripe variables
-- OPENAI_API_KEY
-- KLYX_LLM_SHADOW_ENABLED
-- KLYX_LLM_SHADOW_LOG
-- KLYX_OPENAI_MODEL
-- KLYX_OPENAI_TIMEOUT_MS
-
-Values must remain secret.
-
-An OpenAI key was exposed during conversation and must be considered compromised/revoked.
-Any future OpenAI key must never be pasted into ChatGPT.
-
----
-
-## 12. Financial operating mode
-
-Until the founder has income:
-
-Target infrastructure spending:
-0 €
-
-Keep using free tiers whenever possible.
-
-Do NOT require:
-
-- OpenAI paid API
-- Supabase Pro
-- Vercel Pro
-- Apple Developer
-- Google Play developer account
-- paid advertising
-- paid SMS
-- paid KYC volume
-
-These can be activated later when commercially justified.
-
-Priority is completing the real KLYX product journey using free infrastructure.
-
----
-
-## 13. Launch strategy
-
-Do NOT attempt worldwide launch first.
-
-Recommended first launch:
-
-Brussels
-
-Initial categories:
-
-- cleaning
-- babysitting
-- handyman
-- moving
-
-First milestone:
-
-A real client can:
-
-1. describe a need
-2. receive understanding from KLYX
-3. find real providers
-4. receive a recommendation
-5. explicitly confirm
-6. book
-7. pay
-8. follow completion
-9. leave a verified review
-
-First provider milestone:
-
-A real provider can:
-
-1. register
-2. create provider profile
-3. define services
-4. define pricing
-5. define area
-6. define availability
-7. receive mission
-8. accept/refuse
-9. perform service
-10. receive payment
-
----
-
-## 14. Major remaining product work
-
-Highest priorities after current technical steps:
-
-A. End-to-end assistant UX
-B. Real provider onboarding
-C. Service/pricing/area/availability
-D. Search + matching
-E. Recommendation engine
-F. Calendar / availability
-G. Trust & verification
-H. Reviews after verified services
-I. Real booking completion flow
-J. Stripe production readiness
-K. Disputes / refund UX
-L. Notifications
-M. Professional landing/onboarding
-N. Mobile responsive polish
-O. Legal/privacy/terms before public commercial launch
-
-Avoid endless invisible infrastructure work if the main user journey is not progressing.
-
----
-
-## 15. Estimated roadmap
-
-Indicative estimates only:
-
-MVP technically complete:
-4–8 weeks
-
-Real Brussels beta:
-2–3 months
-
-Public launch-quality KLYX:
-3–5 months
-
-Strongly differentiated version:
-6–9 months
-
-Large-scale maturity:
-12–24+ months
-
-Commercial deadline:
-1 August 2029
-
----
-
-## 16. Next planned steps
-
-Immediate:
-
-13.61
-Finish Brain/Shadow comparison foundation.
-
-Then likely:
-
-13.62
-Free local Brain statistics:
-- readiness rate
-- missing fields
-- ambiguity
-- completeness
-- understood requests
-
-After that, priority should increasingly shift toward visible end-to-end product completion rather than endless infrastructure.
-
----
-
-## 17. Continuation instruction for any future ChatGPT session
-
-When this file is supplied to a future ChatGPT conversation:
-
-1. Read it completely.
-2. Do not restart KLYX.
-3. Do not redesign completed architecture without evidence.
-4. Continue from CURRENT EXACT DEVELOPMENT POSITION.
-5. Ask for current error output only if the current step is failing.
-6. If user says "send codes", advance to next planned step.
-7. Preserve all safety invariants.
-8. Keep development possible at 0 €.
-9. Always use complete files/autonomous PowerShell scripts.
-10. Always validate with tests, TypeScript and Next.js build.
-
-End of KLYX MASTER STATE.
+**Règle finale :** préserver ce qui fonctionne, prouver chaque capacité nouvelle, mettre à jour ce fichier après chaque changement important et ne jamais confondre code présent dans une PR, code fusionné et code déployé.
