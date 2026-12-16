@@ -68,8 +68,8 @@ describe("KLYX universal mission plan contract", () => {
     );
   });
 
-  it("allows only capabilities currently enabled in the server registry through the capability preflight", () => {
-    const plan = validateKlyxMissionPlan({
+  it("allows fixed workflow and web-research capabilities through capability preflight", () => {
+    const workflowPlan = validateKlyxMissionPlan({
       schemaVersion: 1,
       objective: "Reprendre la mission active.",
       constraints: [],
@@ -83,8 +83,25 @@ describe("KLYX universal mission plan contract", () => {
         },
       ],
     });
+    const researchPlan = validateKlyxMissionPlan({
+      schemaVersion: 1,
+      objective: "Comparer deux solutions à partir de sources fiables.",
+      constraints: [],
+      steps: [
+        {
+          id: "research",
+          capabilityId: "research.web.search",
+          dependsOn: [],
+          inputBindings: [
+            { inputKey: "query", source: { kind: "objective" } },
+          ],
+          expectedOutcome: "Obtenir une synthèse et des sources vérifiables.",
+        },
+      ],
+    });
 
-    expect(() => assertKlyxMissionPlanCapabilitiesEnabled(plan)).not.toThrow();
+    expect(() => assertKlyxMissionPlanCapabilitiesEnabled(workflowPlan)).not.toThrow();
+    expect(() => assertKlyxMissionPlanCapabilitiesEnabled(researchPlan)).not.toThrow();
   });
 
   it("rejects unknown capability identifiers", () => {
