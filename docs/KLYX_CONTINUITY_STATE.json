@@ -5,7 +5,7 @@
     "path": "docs/KLYX_PRODUCT_CHARTER.md",
     "authority": "normative product direction; architecture and master state must remain consistent with it"
   },
-  "updatedAt": "2026-12-15",
+  "updatedAt": "2026-12-16",
   "repository": {
     "github": "klyxxx/klyx",
     "localPath": "C:\\\\Users\\\\fenjo\\\\Documents\\\\klyx",
@@ -14,7 +14,7 @@
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headShaBeforeDocumentationCommit": "1533676dd235e52e5698dc346fc57bb2b11eca27",
+    "headShaBeforeDocumentationCommit": "b211bef0be5765e8a56fa1f52b9e146c29b88bcf",
     "merged": false
   },
   "product": {
@@ -69,10 +69,10 @@
     "signup": "universal account without visible marketplace role selector",
     "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
     "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
-    "genericCapabilityRegistry": "Implemented in lib/brain/capabilities/registry.ts. Only mission.workflow.create_or_resume and mission.workflow.find_latest_active are enabled; all research, comparison, document, publishing and payment capabilities are planned and fail closed.",
+    "genericCapabilityRegistry": "Three capabilities are enabled in lib/brain/capabilities/registry.ts: mission.workflow.create_or_resume, mission.workflow.find_latest_active and research.web.search. Research is read-only and has a fixed OpenAI Responses web_search handler, research:read scope, explicit per-mission confirmation and source_evidence verification. Source opening, comparison, document creation, publication and payment remain planned and fail closed.",
     "genericMissionPlanContract": "Implemented in lib/brain/orchestrator/mission-plan.ts with bounded v1 schema, typed source/target references and canonical SHA-256 fingerprint input. Persisted in the existing klyx_workflow_steps authority by klyx_persist_universal_mission_plan; no second mission table.",
-    "genericDurableCapabilityHandler": "First durable slice implemented: mission.workflow.find_latest_active.v1 only. Server persists a workflow action then enqueues the canonical mission_capability_execution job in the same SQL transaction; lib/mission-runtime-worker-server.ts validates account/profile/workflow version and plan fingerprint, stores a workflow_snapshot result receipt, and acknowledges via ops_durable_jobs. Other capabilities remain non-dispatchable.",
-    "artifactPersistenceAndVerification": "Workflow snapshot verification exists for workflow capabilities. Generic research/document artifacts and independent external evidence pipeline are not implemented.",
+    "genericDurableCapabilityHandler": "Two fixed durable workers are implemented through the existing ops_durable_jobs queue: mission.workflow.find_latest_active.v1 (read-only workflow lookup) and research.web.search.v1 (one read-only OpenAI Responses web_search call). Research requires authenticated principal account/profile identity, the persisted mission objective and plan fingerprint, an explicit klyx_workflow_confirmations approval, one durable attempt only, and a server-generated SHA-256 result receipt. No arbitrary handler dispatch or second queue exists.",
+    "artifactPersistenceAndVerification": "Workflow snapshots and web-research results are stored in the existing klyx_workflow_actions result JSON with a SHA-256 fingerprint and result reference. Research sources are restricted to provider-returned HTTP(S) source/citation URLs and include retrieval timestamps. The receipt proves result integrity and source-list provenance, not independent factual truth. Generic reusable artifact storage, retention policies and independent factual/source verification are not implemented.",
     "mobileMissionParity": "pending",
     "desktopClient": "pending",
     "productionMigrationsApplied": false,
@@ -80,9 +80,10 @@
     "universalMemory": "Consent-aware per-profile memory is implemented using the existing user_preferences row and user_memory_events journal. The allowlist is limited to five bounded preferences. API PATCH/DELETE uses klyx_set_universal_profile_memory with atomic update/revocation audit. Personal-mission memory reads and field-only use audit are now combined in klyx_load_universal_profile_memory_for_use, which locks profile and preference rows in the same order as the mutation RPC, validates current consent, writes only field names, and returns memory values only on successful consent. The client sends them to the LLM only when the user explicitly asks to reuse preferences and the provider is enabled. Migration remains PR-only.",
     "activeProductLanguage": "fr-only",
     "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
-    "missionWorkerScheduler": "Separate ops_mission_runtime_scheduler and POST /api/ops/mission-runtime-tick route added. Scheduler disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. Migration is proposed in PR only and is not applied in production.",
+    "missionWorkerScheduler": "POST /api/ops/mission-runtime-tick consumes the existing ops_durable_jobs queue. ops_mission_runtime_scheduler remains disabled by default; raw klyx_mission_scheduler_token is expected only in Supabase Vault. The research flag KLYX_RESEARCH_WEB_SEARCH_ENABLED is absent by default and KLYX_EXTERNAL_COST_MODE defaults to zero. The research migration and code are PR-only; no production migration, scheduler activation, external search or deployment has occurred.",
     "missionPlanPersistence": "Versioned plan stored on the existing klyx_workflow_steps plan record; execution action stored in klyx_workflow_actions. No additional mission plan table.",
-    "personalMissionConversationPlan": "Integrated in app/api/brain/converse/route.ts. The authenticated workflow is resolved first; its original missionObjective is read from the workflow context using account/profile predicates, with recent conversation history only as fallback. A cost-gated structured LLM proposal is parsed against the v1 capability registry, its objective is replaced by the authoritative stored objective, and a valid ready plan is persisted through the existing klyx_workflow_steps RPC only at comprehension. Later turns reload and fingerprint-check the saved plan. AssistantThread displays planned vs integrated capability status. Conversation never enqueues a job or invokes the worker; disabled/invalid LLM output persists no plan."
+    "personalMissionConversationPlan": "Integrated in app/api/brain/converse/route.ts. The authenticated workflow is resolved first; its original missionObjective is read from the workflow context using account/profile predicates, with recent conversation history only as fallback. A cost-gated structured LLM proposal is parsed against the v1 capability registry, its objective is replaced by the authoritative stored objective, and a valid ready plan is persisted through the existing klyx_workflow_steps RPC only at comprehension. Later turns reload and fingerprint-check the saved plan. AssistantThread displays planned vs integrated capability status. Conversation never enqueues a job or invokes the worker; disabled/invalid LLM output persists no plan.",
+    "webResearchCapability": "Implemented in PR #1003 as a fixed read-only worker. It requires explicit per-mission confirmation, uses the authoritative stored mission objective, makes one bounded provider call, stores sources/retrieval time and a fingerprinted receipt. Feature flag, provider spend controls and scheduler remain disabled by default. No actual provider call has been made in production."
   },
   "branchHistory": {
     "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
@@ -115,12 +116,14 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Finish the read-only web research worker for personal missions, with verified source evidence, bounded retrieval, cost ceilings and an auditable result receipt.",
-    "followingTask": "Persist reusable mission research artifacts with access control, fingerprints and retention metadata; then expand the dispatcher only to certified typed workers.",
+    "task": "Reverify full required GitHub Actions on the exact commit created by this documentation update; keep PR #1003 open/draft until all required checks are green on that exact HEAD.",
+    "followingTask": "Build generic reusable mission artifact storage with access control, fingerprints and retention, plus independent factual/source verification. Then add durable provider-cost accounting and principal-account shared budgets before enabling paid research.",
     "doNot": [
       "Do not build personal_provider_search as the next feature.",
       "Do not dispatch arbitrary handler names or executable code from model output.",
       "Do not treat planned capabilities as executable before handlers, permissions, cost controls and verification exist.",
+      "Do not turn on KLYX_RESEARCH_WEB_SEARCH_ENABLED, guarded external spend or the mission scheduler without a reviewed provider spend ceiling, durable cost controls, migration review and explicit release authorization.",
+      "Do not make an OpenAI web-search call in production as part of CI or certification.",
       "Do not delete legacy data or migrations before a full consumer audit.",
       "Do not apply a production migration or deployment until the exact candidate HEAD is CI-green, migration review and backup/rollback are complete, and post-deployment checks are ready.",
       "Do not activate Stripe LIVE or unapproved paid providers."

@@ -54,21 +54,22 @@ Le LLM n'est pas une autorité métier. Chaque capacité doit avoir un contrat t
 
 Le registre `lib/brain/capabilities/registry.ts` existe et est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`.
 
-Deux capacités seulement sont activées :
+Trois capacités sont activées dans le registre :
 - `mission.workflow.create_or_resume`
 - `mission.workflow.find_latest_active`
+- `research.web.search`
 
-La capacité `research.web.search` dispose maintenant d'un handler en lecture seule, d'un worker durable, d'une API authentifiée, d'une confirmation utilisateur et d'un reçu à empreinte. Elle reste bloquée par défaut : flag de recherche désactivé, coût externe en mode zéro par défaut et scheduler de mission désactivé par défaut. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés. Les artefacts génériques, la vérification factuelle indépendante, le budget partagé et les entitlements ne sont pas livrés.
+`research.web.search` est une capacité serveur en lecture seule, avec handler fixe, worker durable versionné, API authentifiée, confirmation explicite par mission et reçu à empreinte SHA-256. Le worker appelle une seule fois OpenAI Responses `web_search`, reprend uniquement l'objectif initial de la mission et limite chaque job à une tentative pour éviter les recherches facturables en double après un résultat réseau incertain. La route de statut vérifie l'empreinte du reçu avant de restituer les sources. La capacité reste bloquée par défaut : flag de recherche absent, contrôle des dépenses externes en mode zéro et scheduler de mission désactivé. Les preuves vérifient l'intégrité de la liste de sources, pas la vérité indépendante de chaque affirmation. Les artefacts réutilisables, la vérification factuelle indépendante, le suivi durable des coûts, les budgets partagés et les entitlements ne sont pas livrés. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés et non dispatchables.
 
 Le contexte mémoire du moteur personnel n'est pas encore universalisé. `client-memory-context` reste lié aux données historiques client/service. Utiliser une couche séparée, neutre, par profil et activée explicitement avant tout raccordement.
 
 ## Prochaine séquence
 
-1. Vérifier le HEAD actuel et terminer tests, TypeScript, build et certifications CI ; traiter chaque échec réel.
-2. Auditer la migration `20261216153000_klyx_web_research_worker.sql` et prouver le dispatcher recherche en environnement isolé sans appel OpenAI réel.
-3. Ajouter un stockage générique d'artefacts réutilisables et une vérification factuelle indépendante des sources/citations.
-4. Ajouter un suivi durable des coûts et des plafonds partagés ; entitlements et quotas au compte principal après mesure des coûts.
-5. Tester perte de réponse, absence de retry facturable, replay, idempotence, version fencing et escalade Human Ops.
+1. Vérifier le HEAD actuel de la PR #1003 et exiger la CI complète verte sur ce SHA exact ; le dernier HEAD vérifié avant cette mise à jour documentaire est `b211bef0be5765e8a56fa1f52b9e146c29b88bcf`.
+2. Garder la recherche désactivée par défaut. Auditer la migration `20261216153000_klyx_web_research_worker.sql` et certifier le dispatcher en environnement isolé sans appel OpenAI réel. Aucun déploiement, migration de production, activation du scheduler ou dépense externe dans cette tranche.
+3. Ajouter un stockage générique d'artefacts réutilisables avec contrôles d'accès, empreintes, rétention et vérification factuelle indépendante des sources/citations.
+4. Ajouter un suivi durable des coûts et des plafonds partagés ; entitlements et quotas au compte principal après mesure des coûts réels.
+5. Certifier perte de réponse, absence de retry facturable, replay, idempotence, version fencing et escalade Human Ops.
 6. Assurer la reprise web/mobile, puis concevoir desktop.
 
 Ne construis pas la recherche de prestataires comme prochaine fonctionnalité isolée.
