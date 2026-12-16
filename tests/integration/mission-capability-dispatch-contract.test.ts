@@ -16,6 +16,10 @@ const researchMigration = read(
 const runtime = read("lib/brain/orchestrator/mission-plan-runtime.ts");
 const worker = read("lib/mission-runtime-worker-server.ts");
 const route = read("app/api/ops/mission-runtime-tick/route.ts");
+const researchRoute = read("app/api/brain/mission-research/route.ts");
+const researchAdapter = read("lib/brain/research/openai-web-search.ts");
+const assistantThread = read("app/components/assistant/AssistantThread.tsx");
+const assistantTurns = read("app/components/assistant/AssistantTurns.tsx");
 const registry = read("lib/brain/capabilities/registry.ts");
 const durableJobs = read("lib/durable-jobs-server.ts");
 
@@ -163,6 +167,43 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(worker).toContain("timingSafeEqual");
     expect(worker).toContain("sha256(token)");
     expect(worker).toContain("KLYX_MISSION_WORKER_DISABLED");
+  });
+
+
+  it("exposes research only through an authenticated, explicitly confirmed mission step", () => {
+    expect(researchRoute).toContain('export async function POST');
+    expect(researchRoute).toContain('body.confirmation !== true');
+    expect(researchRoute).toContain('body.stepId');
+    expect(researchRoute).toContain('step.capabilityId !== "research.web.search"');
+    expect(researchRoute).toContain('getAuthenticatedProfile(request)');
+    expect(researchRoute).toContain('.eq("account_id", account.id)');
+    expect(researchRoute).toContain('.eq("profile_id", canonicalProfile.id)');
+    expect(researchRoute).toContain('confirmationGranted: true');
+    expect(researchRoute).toContain('export async function GET');
+    expect(researchRoute).toContain('fingerprint(output) !== resultFingerprint');
+    expect(researchRoute).toContain('result.verification !== "source_evidence"');
+  });
+
+  it("requires a fresh user confirmation in the UI and displays server-verified sources", () => {
+    expect(assistantThread).toContain('window.confirm(');
+    expect(assistantThread).toContain('frais API variables');
+    expect(assistantThread).toContain('confirmation: true');
+    expect(assistantThread).toContain('/api/brain/mission-research');
+    expect(assistantThread).toContain('Les sources et le reçu ont été vérifiés côté serveur');
+    expect(assistantTurns).toContain('Lancer la recherche web');
+    expect(assistantTurns).toContain('rel="noopener noreferrer"');
+  });
+
+  it("keeps web research bounded to one paid provider call and provider-side cost gates", () => {
+    expect(researchAdapter).toContain('KLYX_RESEARCH_WEB_SEARCH_ENABLED');
+    expect(researchAdapter).toContain('assertKlyxExternalProviderSpendAllowed("openai", env)');
+    expect(researchAdapter).toContain('max_tool_calls: 1');
+    expect(researchAdapter).toContain('tool_choice: "required"');
+    expect(researchAdapter).toContain('max_output_tokens: 700');
+    expect(researchAdapter).toContain('search_context_size: "low"');
+    expect(researchAdapter).toContain('WEB_SEARCH_TOOL_COST_MICRO_USD');
+    expect(researchAdapter).toContain('KLYX_RESEARCH_PROVIDER_NETWORK_OUTCOME_UNKNOWN');
+    expect(researchAdapter).toContain('KLYX_RESEARCH_WEB_SEARCH_SOURCES_MISSING');
   });
 
   it("does not grant browser access or activate production work during migration", () => {
