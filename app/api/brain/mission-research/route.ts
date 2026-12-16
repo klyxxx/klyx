@@ -181,6 +181,7 @@ export async function GET(request: Request) {
       result.capabilityId !== "research.web.search" ||
       result.verification !== "source_evidence" ||
       !/^[0-9a-f]{64}$/.test(resultFingerprint) ||
+      result.resultRef !== "mission-capability:" + action.id + ":" + resultFingerprint ||
       !output ||
       fingerprint(output) !== resultFingerprint ||
       !research ||
