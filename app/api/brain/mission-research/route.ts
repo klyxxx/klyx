@@ -182,7 +182,8 @@ export async function GET(request: Request) {
     const research = output && isRecord(output.research) ? output.research : null;
     const resultFingerprint = typeof result?.resultFingerprint === "string" ? result.resultFingerprint : "";
     if (
-      result?.schemaVersion !== 1 ||
+      !result ||
+      result.schemaVersion !== 1 ||
       result.capabilityId !== "research.web.search" ||
       result.verification !== "source_evidence" ||
       !/^[0-9a-f]{64}$/.test(resultFingerprint) ||
