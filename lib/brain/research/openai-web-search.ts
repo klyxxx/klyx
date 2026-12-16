@@ -87,8 +87,10 @@ function safeSourceUrl(value: unknown): URL | null {
   }
 }
 
-function tokenCount(value: unknown): number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+function tokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
 }
 
 function extractOutputText(payload: OpenAiPayload): string {
@@ -161,7 +163,10 @@ export function parseKlyxOpenAiWebResearchResponse(
 
   const inputTokens = tokenCount(payload.usage?.input_tokens);
   const outputTokens = tokenCount(payload.usage?.output_tokens);
-  const totalTokens = tokenCount(payload.usage?.total_tokens) || inputTokens + outputTokens;
+  if (inputTokens === null || outputTokens === null) {
+    throw new Error("KLYX_RESEARCH_USAGE_METRICS_MISSING");
+  }
+  const totalTokens = tokenCount(payload.usage?.total_tokens) ?? inputTokens + outputTokens;
   const estimatedTotalCostMicroUsd =
     WEB_SEARCH_TOOL_COST_MICRO_USD +
     inputTokens * INPUT_COST_MICRO_USD_PER_TOKEN +
