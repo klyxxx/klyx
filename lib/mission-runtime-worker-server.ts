@@ -781,10 +781,13 @@ export async function runMissionRuntimeTick(): Promise<{
 }> {
   const sourceSha = deployedSha();
   const workerId = "mission-worker:" + sourceSha + ":" + randomUUID();
+  // This worker may call a billable web-research provider with a bounded
+  // 25-second timeout. Claim one mission action per tick so later jobs do not
+  // lose lease time while waiting behind a slow provider call.
   const jobs = await claimKlyxDurableJobs({
     workerId,
     jobTypes: [MISSION_CAPABILITY_JOB],
-    limit: 10,
+    limit: 1,
     leaseSeconds: 180,
   });
 
