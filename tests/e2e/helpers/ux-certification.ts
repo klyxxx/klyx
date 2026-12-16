@@ -449,5 +449,6 @@ export async function expectReferenceScreenshot(page: Page, name: string) {
     caret: "hide",
     scale: "css",
     mask: masks,
+    maskColor: "#ffffff",
   });
 }
