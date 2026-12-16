@@ -843,7 +843,7 @@ export default function AssistantThread() {
       }
 
       const confirmed = window.confirm(
-        "Lancer une recherche web via OpenAI ? Cette opération peut entraîner des frais API variables. Elle sera bloquée si le budget KLYX et le plafond fournisseur ne sont pas autorisés. Confirmer ?"
+        "Lancer une recherche web via OpenAI ? Le tarif public du tool web_search est de 0,01 $ par appel, auquel s’ajoutent les tokens du modèle (GPT-6.3 Astra : 8 $ / million en entrée et 40 $ / million en sortie). Une réponse réseau perdue peut rester facturée et ne sera pas relancée automatiquement. KLYX bloque la recherche si le plafond fournisseur n’est pas autorisé. Confirmer ?"
       );
       if (!confirmed) return;
 
