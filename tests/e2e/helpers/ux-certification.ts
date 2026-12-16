@@ -438,6 +438,9 @@ export async function expectReferenceScreenshot(page: Page, name: string) {
     page.locator('[data-testid="mobile-mission-rail"] section'),
     page.locator("main time"),
     page.locator("main img"),
+    // The Settings link has a dedicated visibility assertion in certifyRoute;
+    // keep the shared screenshot baseline independent of this entry's content.
+    page.locator('[data-testid="settings-universal-memory-entry"]'),
   ];
 
   await expect.soft(page).toHaveScreenshot(`${name}.png`, {
