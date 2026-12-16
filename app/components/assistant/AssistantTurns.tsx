@@ -141,7 +141,7 @@ export function KlyxTurn({
                       <span className="mt-2 block">
                         <button
                           type="button"
-                          disabled={!onStartResearch || researchBusyStepId === step.id}
+                          disabled={!onStartResearch || researchBusyStepId !== null}
                           onClick={() => onStartResearch?.(step.id)}
                           className="inline-flex min-h-9 items-center rounded-lg border border-[#2563EB]/40 px-3 text-xs font-semibold text-[#2563EB] transition hover:bg-[#2563EB]/5 disabled:cursor-not-allowed disabled:opacity-60"
                         >
