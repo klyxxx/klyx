@@ -25,9 +25,19 @@ import {
   type ClaimedKlyxDurableJob,
 } from "@/lib/durable-jobs-server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { executeKlyxOpenAiWebSearch } from "@/lib/brain/research/openai-web-search";
 
 const MISSION_CAPABILITY_JOB = "mission_capability_execution";
-const WORKER_KEY = "mission.workflow.find_latest_active.v1";
+const DURABLE_WORKER_KEYS = {
+  "mission.workflow.find_latest_active": "mission.workflow.find_latest_active.v1",
+  "research.web.search": "research.web.search.v1",
+} as const;
+
+function expectedDurableWorkerKey(capabilityId: string): string | null {
+  return Object.prototype.hasOwnProperty.call(DURABLE_WORKER_KEYS, capabilityId)
+    ? DURABLE_WORKER_KEYS[capabilityId as keyof typeof DURABLE_WORKER_KEYS]
+    : null;
+}
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA_RE = /^[0-9a-f]{40}$/i;
@@ -70,6 +80,7 @@ type WorkflowRow = {
   current_step: WorkflowStep;
   status: WorkflowStatus;
   version: number | string;
+  context: Record<string, unknown> | null;
 };
 
 function sha256(value: string): string {
@@ -167,6 +178,7 @@ function isPermanentMissionError(errorCode: string): boolean {
     "PLAN_",
     "DISPATCH_",
     "IDENTITY_",
+    "RESEARCH_",
   ].some((marker) => errorCode.includes(marker));
 }
 
@@ -262,14 +274,18 @@ async function loadActionForJob(
   }
 
   const action = data as WorkflowActionRow | null;
+  const authorization = record(action?.authorization_context);
+  const isResearch = action?.action_type === "research.web.search";
   if (
     !action ||
     action.id !== actionId ||
     !UUID_RE.test(action.workflow_id) ||
     action.action_type !== durable.capability ||
     action.mutation_class !== "read" ||
-    action.requires_confirmation !== false ||
-    action.executor !== "server"
+    action.requires_confirmation !== isResearch ||
+    action.executor !== "server" ||
+    (isResearch && authorization?.confirmationGranted !== true) ||
+    (!isResearch && authorization?.confirmationGranted === true)
   ) {
     throw new Error("KLYX_MISSION_WORKER_ACTION_INVALID");
   }
@@ -354,7 +370,9 @@ async function loadMissionWorkflow(
     !Number.isSafeInteger(workflowVersion) ||
     workflowVersion < 1 ||
     capabilityVersion !== 1 ||
-    authorization?.durableWorkerKey !== WORKER_KEY
+    !expectedDurableWorkerKey(action.action_type) ||
+    authorization?.durableWorkerKey !== expectedDurableWorkerKey(action.action_type) ||
+    (action.action_type === "research.web.search" && authorization?.confirmationGranted !== true)
   ) {
     throw new Error("KLYX_MISSION_WORKER_AUTHORIZATION_CONTEXT_INVALID");
   }
@@ -362,7 +380,7 @@ async function loadMissionWorkflow(
   const { data, error } = await supabaseAdmin
     .from("klyx_workflows")
     .select(
-      "id, account_id, profile_id, conversation_id, mode, current_step, status, version"
+      "id, account_id, profile_id, conversation_id, mode, current_step, status, version, context"
     )
     .eq("id", action.workflow_id)
     .eq("account_id", accountId)
@@ -389,10 +407,14 @@ async function loadMissionWorkflow(
   return workflow;
 }
 
+type VerifiedMissionStepInput =
+  | { kind: "workflow_lookup" }
+  | { kind: "web_research"; query: string };
+
 async function verifyPersistedPlanStep(
   action: WorkflowActionRow,
   workflow: WorkflowRow
-): Promise<void> {
+): Promise<VerifiedMissionStepInput> {
   const input = record(action.input);
   const planStepId =
     typeof input?.planStepId === "string" ? input.planStepId : "";
@@ -450,16 +472,43 @@ async function verifyPersistedPlanStep(
     !step ||
     step.capabilityId !== action.action_type ||
     step.dependsOn.length !== 0 ||
-    step.inputBindings.length !== 0 ||
     !definition ||
     definition.availability !== "enabled" ||
-    definition.durableWorkerKey !== WORKER_KEY ||
+    definition.durableWorkerKey !== expectedDurableWorkerKey(action.action_type) ||
     definition.effect !== "read_only" ||
-    definition.requiresConfirmation ||
-    definition.permissionScopes.length > 0
+    definition.permissionScopes.some((scope) => scope !== "research:read")
   ) {
     throw new Error("KLYX_MISSION_WORKER_STEP_NOT_EXECUTABLE");
   }
+
+  if (step.capabilityId === "mission.workflow.find_latest_active") {
+    if (
+      step.inputBindings.length !== 0 ||
+      definition.requiresConfirmation
+    ) {
+      throw new Error("KLYX_MISSION_WORKER_STEP_INPUTS_INVALID");
+    }
+    return { kind: "workflow_lookup" };
+  }
+
+  if (step.capabilityId === "research.web.search") {
+    const binding = step.inputBindings[0];
+    const objective = workflow.context?.missionObjective;
+    if (
+      !definition.requiresConfirmation ||
+      step.inputBindings.length !== 1 ||
+      binding?.inputKey !== "query" ||
+      binding.source.kind !== "objective" ||
+      typeof objective !== "string" ||
+      !objective.trim() ||
+      objective.trim() !== plan.objective
+    ) {
+      throw new Error("KLYX_MISSION_WORKER_RESEARCH_INPUT_INVALID");
+    }
+    return { kind: "web_research", query: objective.trim() };
+  }
+
+  throw new Error("KLYX_MISSION_WORKER_STEP_NOT_EXECUTABLE");
 }
 
 function snapshotFromWorkflow(
@@ -538,6 +587,7 @@ async function completeAlreadyExecutedAction(
   if (
     result?.schemaVersion !== 1 ||
     result.capabilityId !== action.action_type ||
+    result.verification !== resolveKlyxCapability(action.action_type)?.verification ||
     !/^[0-9a-f]{64}$/.test(resultFingerprint) ||
     computedFingerprint !== resultFingerprint ||
     resultRef !== resultReference(action.id, resultFingerprint)
@@ -588,22 +638,35 @@ async function processMissionCapabilityJob(input: {
     }
 
     const workflow = await loadMissionWorkflow(action);
-    await verifyPersistedPlanStep(action, workflow);
+    const verifiedInput = await verifyPersistedPlanStep(action, workflow);
 
     const definition = resolveKlyxCapability(action.action_type);
     if (
       !definition ||
-      definition.durableWorkerKey !== WORKER_KEY
+      definition.durableWorkerKey !== expectedDurableWorkerKey(action.action_type)
     ) {
       throw new Error("KLYX_MISSION_WORKER_CAPABILITY_NOT_EXECUTABLE");
     }
 
     // Fixed switch: no dynamic import, model-supplied handler name or eval.
-    let output: { workflowSnapshot: WorkflowSnapshot | null };
+    let output: Record<string, unknown>;
     switch (definition.durableWorkerKey) {
       case "mission.workflow.find_latest_active.v1":
+        if (verifiedInput.kind !== "workflow_lookup") {
+          throw new Error("KLYX_MISSION_WORKER_INPUT_KIND_INVALID");
+        }
         output = {
           workflowSnapshot: await executeFindLatestActiveWorkflow(workflow),
+        };
+        break;
+      case "research.web.search.v1":
+        if (verifiedInput.kind !== "web_research") {
+          throw new Error("KLYX_MISSION_WORKER_INPUT_KIND_INVALID");
+        }
+        output = {
+          research: await executeKlyxOpenAiWebSearch({
+            query: verifiedInput.query,
+          }),
         };
         break;
       default:
@@ -616,7 +679,7 @@ async function processMissionCapabilityJob(input: {
       schemaVersion: 1,
       capabilityId: action.action_type,
       output,
-      verification: "workflow_snapshot",
+      verification: definition.verification,
       resultFingerprint: outputFingerprint,
       resultRef,
       verifiedAt: new Date().toISOString(),
