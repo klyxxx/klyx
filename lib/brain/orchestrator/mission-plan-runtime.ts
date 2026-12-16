@@ -16,9 +16,9 @@ import {
   type KlyxMissionPlan,
 } from "@/lib/brain/orchestrator/mission-plan";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { assertKlyxOpenAiWebResearchConfigured } from "@/lib/brain/research/openai-web-search";
 
 const PLAN_SOURCE = "klyx_universal_mission_plan_v1";
-const DURABLE_WORKER_KEY = "mission.workflow.find_latest_active.v1";
 
 type RpcPlanRow = {
   workflow_id: string;
@@ -160,6 +160,7 @@ export async function enqueueKlyxMissionCapabilityStep(input: {
   planStepId: string;
   planFingerprint: string;
   stepId: string;
+  confirmationGranted?: boolean;
 }): Promise<EnqueuedKlyxMissionCapabilityStep> {
   if (
     input.workflow.mode !== "personal" ||
@@ -217,16 +218,42 @@ export async function enqueueKlyxMissionCapabilityStep(input: {
     !definition ||
     definition.availability !== "enabled" ||
     !definition.handlerKey ||
-    definition.durableWorkerKey !== DURABLE_WORKER_KEY ||
-    definition.effect !== "read_only" ||
-    definition.requiresConfirmation ||
-    definition.permissionScopes.length > 0
+    !definition.durableWorkerKey ||
+    definition.effect !== "read_only"
   ) {
     throw new Error("KLYX_MISSION_DISPATCH_CAPABILITY_NOT_EXECUTABLE");
   }
 
-  if (step.dependsOn.length !== 0 || step.inputBindings.length !== 0) {
+  if (step.dependsOn.length !== 0) {
     throw new Error("KLYX_MISSION_DISPATCH_STEP_INPUTS_UNSUPPORTED");
+  }
+
+  const researchStep = step.capabilityId === "research.web.search";
+  if (researchStep) {
+    const binding = step.inputBindings[0];
+    if (
+      step.inputBindings.length !== 1 ||
+      binding?.inputKey !== "query" ||
+      binding.source.kind !== "objective"
+    ) {
+      throw new Error("KLYX_MISSION_DISPATCH_STEP_INPUTS_UNSUPPORTED");
+    }
+    if (input.confirmationGranted !== true) {
+      throw new Error("KLYX_MISSION_DISPATCH_CONFIRMATION_REQUIRED");
+    }
+    // Fail before creating any durable action/job if the external provider
+    // is not explicitly enabled under KLYX's existing guarded-cost policy.
+    assertKlyxOpenAiWebResearchConfigured();
+  } else if (step.capabilityId === "mission.workflow.find_latest_active") {
+    if (
+      step.inputBindings.length !== 0 ||
+      definition.requiresConfirmation ||
+      definition.permissionScopes.length !== 0
+    ) {
+      throw new Error("KLYX_MISSION_DISPATCH_STEP_INPUTS_UNSUPPORTED");
+    }
+  } else {
+    throw new Error("KLYX_MISSION_DISPATCH_CAPABILITY_NOT_EXECUTABLE");
   }
 
   const execution = bindKlyxCapabilityExecutionContext({
@@ -234,8 +261,8 @@ export async function enqueueKlyxMissionCapabilityStep(input: {
     context: {
       accountId,
       profileId,
-      grantedScopes: [],
-      confirmationGranted: false,
+      grantedScopes: researchStep ? ["research:read"] : [],
+      confirmationGranted: input.confirmationGranted === true,
     },
   });
 
@@ -265,6 +292,7 @@ export async function enqueueKlyxMissionCapabilityStep(input: {
       p_step_id: step.id,
       p_capability_id: execution.capabilityId,
       p_capability_version: execution.version,
+      p_confirmation_granted: input.confirmationGranted === true,
       p_idempotency_key: idempotencyKey,
     }
   );
