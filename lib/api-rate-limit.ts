@@ -47,6 +47,16 @@ export const API_RATE_LIMIT_POLICIES = {
     limit: 20,
     windowSeconds: 60,
   },
+  missionResearchExecute: {
+    action: "mission_research_execute",
+    limit: 6,
+    windowSeconds: 60,
+  },
+  missionResearchStatus: {
+    action: "mission_research_status",
+    limit: 45,
+    windowSeconds: 60,
+  },
   quoteCreate: {
     action: "quote_create",
     limit: 10,

@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       body.confirmation !== true
     ) return jsonError(400, "KLYX_MISSION_RESEARCH_CONFIRMATION_REQUIRED");
 
-    const policy = API_RATE_LIMIT_POLICIES.brainRespond;
+    const policy = API_RATE_LIMIT_POLICIES.missionResearchExecute;
     const { canonicalProfile } = await getAuthenticatedProfile(request);
     const limit = await consumeApiRateLimit(canonicalProfile.id, policy);
     if (!limit.allowed) return apiRateLimitExceededResponse(policy, limit);
@@ -151,7 +151,7 @@ export async function GET(request: Request) {
     if (!conversationId || !actionId) return jsonError(400, "KLYX_MISSION_RESEARCH_STATUS_INPUT_INVALID");
 
     const { canonicalProfile } = await getAuthenticatedProfile(request);
-    const policy = API_RATE_LIMIT_POLICIES.brainRespond;
+    const policy = API_RATE_LIMIT_POLICIES.missionResearchStatus;
     const rateLimit = await consumeApiRateLimit(canonicalProfile.id, policy);
     if (!rateLimit.allowed) return apiRateLimitExceededResponse(policy, rateLimit);
 
