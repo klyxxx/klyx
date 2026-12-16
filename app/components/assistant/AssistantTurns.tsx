@@ -165,7 +165,7 @@ export function KlyxTurn({
           )}
           {researchResult && (
             <div className="mt-3 space-y-2 rounded-xl border border-border/70 p-3">
-              <p className="text-xs font-semibold text-foreground">Résultat de recherche vérifié</p>
+              <p className="text-xs font-semibold text-foreground">Résultat de recherche avec sources</p>
               <p className="whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{researchResult.summary}</p>
               <ul className="space-y-1">
                 {researchResult.sources.map((source) => (
