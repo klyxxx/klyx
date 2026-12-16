@@ -111,7 +111,12 @@ export function parseKlyxOpenAiWebResearchResponse(
   input: { query: string; retrievedAt: string }
 ): KlyxWebResearchResult {
   const searchCalls = (payload.output ?? []).filter((item) => item.type === "web_search_call");
-  if (searchCalls.length !== 1) throw new Error("KLYX_RESEARCH_WEB_SEARCH_CALL_COUNT_INVALID");
+  if (
+    searchCalls.length !== 1 ||
+    searchCalls[0].action?.type !== "search"
+  ) {
+    throw new Error("KLYX_RESEARCH_WEB_SEARCH_CALL_COUNT_INVALID");
+  }
 
   const byUrl = new Map<string, string>();
   for (const call of searchCalls) {

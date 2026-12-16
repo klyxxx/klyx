@@ -181,6 +181,7 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(researchRoute).toContain('confirmationGranted: true');
     expect(researchRoute).toContain('export async function GET');
     expect(researchRoute).toContain('fingerprint(output) !== resultFingerprint');
+    expect(researchRoute).toContain('"mission-capability:" + action.id + ":" + resultFingerprint');
     expect(researchRoute).toContain('result.verification !== "source_evidence"');
   });
 

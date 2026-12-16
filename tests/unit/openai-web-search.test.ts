@@ -93,6 +93,22 @@ describe("KLYX OpenAI web research adapter", () => {
     });
   });
 
+  it("rejects non-search web tool actions even if they contain source-shaped data", () => {
+    expect(() => parseKlyxOpenAiWebResearchResponse({
+      output_text: "Not a search",
+      output: [{
+        type: "web_search_call",
+        action: {
+          type: "open_page",
+          sources: [{ type: "url", url: "https://example.org", title: "Example" }],
+        },
+      }],
+    }, {
+      query: "test",
+      retrievedAt: "2026-12-16T12:00:00.000Z",
+    })).toThrow("KLYX_RESEARCH_WEB_SEARCH_CALL_COUNT_INVALID");
+  });
+
   it("rejects responses without exactly one web search call or verifiable sources", () => {
     expect(() => parseKlyxOpenAiWebResearchResponse({ output_text: "No search", output: [] }, {
       query: "test", retrievedAt: "2026-12-16T12:00:00.000Z",
