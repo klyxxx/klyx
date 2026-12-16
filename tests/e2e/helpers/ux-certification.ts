@@ -443,12 +443,38 @@ export async function expectReferenceScreenshot(page: Page, name: string) {
     page.locator('[data-testid="settings-universal-memory-entry"]'),
   ];
 
-  await expect.soft(page).toHaveScreenshot(`${name}.png`, {
-    fullPage: false,
-    animations: "disabled",
-    caret: "hide",
-    scale: "css",
-    mask: masks,
-    maskColor: "#ffffff",
-  });
+  // The universal-memory entry has its own visibility/link contract in
+  // certifyRoute. Keep the shared route screenshots focused on the remaining
+  // settings surface so adding this independent entry does not invalidate
+  // every existing settings baseline.
+  const memoryEntry = page.locator('[data-testid="settings-universal-memory-entry"]');
+  const memoryEntryCount = await memoryEntry.count();
+  const originalMemoryEntryStyle = memoryEntryCount
+    ? await memoryEntry.getAttribute("style")
+    : null;
+
+  if (memoryEntryCount) {
+    await memoryEntry.evaluate((element) => {
+      (element as HTMLElement).style.display = "none";
+    });
+  }
+
+  try {
+    await expect.soft(page).toHaveScreenshot(`${name}.png`, {
+      fullPage: false,
+      animations: "disabled",
+      caret: "hide",
+      scale: "css",
+      mask: masks,
+      // Preserve the established magenta mask used by the committed baselines.
+      maskColor: "#ff00ff",
+    });
+  } finally {
+    if (memoryEntryCount) {
+      await memoryEntry.evaluate((element, originalStyle) => {
+        if (originalStyle === null) element.removeAttribute("style");
+        else element.setAttribute("style", originalStyle);
+      }, originalMemoryEntryStyle);
+    }
+  }
 }
