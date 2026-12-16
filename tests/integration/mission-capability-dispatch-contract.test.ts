@@ -106,6 +106,11 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(researchMigration).toContain("'research.web.search.v1'");
     expect(researchMigration).toContain("p_confirmation_granted is distinct from");
     expect(researchMigration).toContain("v_action.requires_confirmation is distinct from p_confirmation_granted");
+    expect(researchMigration).toContain("insert into public.klyx_workflow_confirmations");
+    expect(researchMigration).toContain("decided_by_profile_id");
+    expect(researchMigration).toContain("KLYX_MISSION_CAPABILITY_CONFIRMATION_RECORD_INVALID");
+    expect(worker).toContain('from("klyx_workflow_confirmations")');
+    expect(worker).toContain("KLYX_MISSION_WORKER_CONFIRMATION_RECORD_INVALID");
     expect(researchMigration).toContain(
       "when p_capability_id = 'research.web.search' then 1"
     );

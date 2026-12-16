@@ -42,6 +42,7 @@ declare
   v_input jsonb;
   v_authorization_context jsonb;
   v_binding jsonb;
+  v_confirmation public.klyx_workflow_confirmations%rowtype;
 begin
   -- Only fixed read-only mission handlers are dispatchable. Web research
   -- requires a distinct explicit confirmation and exactly one objective input.
@@ -188,7 +189,8 @@ begin
     idempotency_key,
     input,
     authorization_context,
-    result
+    result,
+    authorized_at
   )
   values (
     p_workflow_id,
@@ -202,7 +204,8 @@ begin
     p_idempotency_key,
     v_input,
     v_authorization_context,
-    '{}'::jsonb
+    '{}'::jsonb,
+    now()
   )
   on conflict (workflow_id, idempotency_key) do nothing
   returning id into v_action_id;
@@ -235,8 +238,65 @@ begin
     v_action_status := v_action.status;
   end if;
 
-  -- Persisted action + durable queue insertion share this SQL transaction.
-  -- The queue remains the only retry/lease/DLQ authority.
+  -- Persist the explicit approval against the authenticated profile and exact
+  -- plan step. Replays must match the original approved decision.
+  if p_capability_id = 'research.web.search' then
+    insert into public.klyx_workflow_confirmations (
+      workflow_id,
+      action_id,
+      account_id,
+      confirmation_type,
+      decision,
+      decided_by_profile_id,
+      decision_context,
+      requested_at,
+      decided_at
+    )
+    values (
+      p_workflow_id,
+      v_action_id,
+      p_account_id,
+      'user',
+      'approved',
+      p_profile_id,
+      jsonb_build_object(
+        'source', 'klyx_mission_research_confirmation',
+        'capabilityId', p_capability_id,
+        'planFingerprint', p_plan_fingerprint,
+        'stepId', p_step_id,
+        'confirmationVersion', 1
+      ),
+      now(),
+      now()
+    )
+    on conflict (action_id, confirmation_type) do nothing;
+
+    select confirmation.*
+      into v_confirmation
+      from public.klyx_workflow_confirmations confirmation
+     where confirmation.action_id = v_action_id
+       and confirmation.workflow_id = p_workflow_id
+       and confirmation.account_id = p_account_id
+       and confirmation.confirmation_type = 'user'
+     for share;
+
+    if not found
+       or v_confirmation.decision is distinct from 'approved'
+       or v_confirmation.decided_by_profile_id is distinct from p_profile_id
+       or v_confirmation.decision_context is distinct from jsonb_build_object(
+         'source', 'klyx_mission_research_confirmation',
+         'capabilityId', p_capability_id,
+         'planFingerprint', p_plan_fingerprint,
+         'stepId', p_step_id,
+         'confirmationVersion', 1
+       )
+    then
+      raise exception 'KLYX_MISSION_CAPABILITY_CONFIRMATION_RECORD_INVALID';
+    end if;
+  end if;
+
+  -- Persisted action + explicit confirmation + durable queue insertion share
+  -- this SQL transaction. The canonical queue remains the only retry/DLQ authority.
   select queued.job_id, queued.job_status, queued.created
     into v_job_id, v_job_status, v_job_created
     from public.klyx_enqueue_durable_job(

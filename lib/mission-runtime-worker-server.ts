@@ -505,6 +505,36 @@ async function verifyPersistedPlanStep(
     ) {
       throw new Error("KLYX_MISSION_WORKER_RESEARCH_INPUT_INVALID");
     }
+
+    const { data: confirmation, error: confirmationError } = await supabaseAdmin
+      .from("klyx_workflow_confirmations")
+      .select("workflow_id, account_id, confirmation_type, decision, decided_by_profile_id, decision_context")
+      .eq("action_id", action.id)
+      .eq("workflow_id", workflow.id)
+      .eq("account_id", action.account_id)
+      .eq("confirmation_type", "user")
+      .maybeSingle();
+
+    if (confirmationError) {
+      throw new Error("KLYX_MISSION_WORKER_CONFIRMATION_READ_FAILED", {
+        cause: confirmationError,
+      });
+    }
+
+    const confirmationContext = record(confirmation?.decision_context);
+    if (
+      !confirmation ||
+      confirmation.decision !== "approved" ||
+      confirmation.decided_by_profile_id !== workflow.profile_id ||
+      confirmationContext?.source !== "klyx_mission_research_confirmation" ||
+      confirmationContext?.capabilityId !== "research.web.search" ||
+      confirmationContext?.planFingerprint !== planFingerprint ||
+      confirmationContext?.stepId !== stepId ||
+      confirmationContext?.confirmationVersion !== 1
+    ) {
+      throw new Error("KLYX_MISSION_WORKER_CONFIRMATION_RECORD_INVALID");
+    }
+
     return { kind: "web_research", query: objective.trim() };
   }
 
