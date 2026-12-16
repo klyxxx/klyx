@@ -58,19 +58,18 @@ Deux capacités seulement sont activées :
 - `mission.workflow.create_or_resume`
 - `mission.workflow.find_latest_active`
 
-Les capacités de recherche web, comparaison, rédaction de documents, publication et paiement sont référencées comme planifiées et restent non exécutables. Le dispatcher générique, les artefacts vérifiés, les budgets et les entitlements ne sont pas livrés.
+La capacité `research.web.search` dispose maintenant d'un handler en lecture seule, d'un worker durable, d'une API authentifiée, d'une confirmation utilisateur et d'un reçu à empreinte. Elle reste bloquée par défaut : flag de recherche désactivé, coût externe en mode zéro par défaut et scheduler de mission désactivé par défaut. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés. Les artefacts génériques, la vérification factuelle indépendante, le budget partagé et les entitlements ne sont pas livrés.
 
 Le contexte mémoire du moteur personnel n'est pas encore universalisé. `client-memory-context` reste lié aux données historiques client/service. Utiliser une couche séparée, neutre, par profil et activée explicitement avant tout raccordement.
 
 ## Prochaine séquence
 
-1. Vérifier le HEAD et terminer tests, TypeScript, build et certifications CI ; traiter chaque échec réel.
-2. Ajouter le contrat structuré de mission universelle : objectif, contraintes, étapes typées, dépendances et validation stricte des identifiants de capacité.
-3. Implémenter le dispatcher générique sur `ops_durable_jobs` existant, avec idempotence, leases/fencing, retries, DLQ et journalisation.
-4. Construire la mémoire universelle par profil, limitée aux préférences autorisées, avec usage explicite et journal d'accès.
-5. Livrer la recherche web en lecture seule avec sources, artefacts et preuve de vérification.
-6. Ajouter entitlements, quotas et budgets au compte principal après mesure des coûts.
-7. Assurer la reprise web/mobile, puis concevoir desktop.
+1. Vérifier le HEAD actuel et terminer tests, TypeScript, build et certifications CI ; traiter chaque échec réel.
+2. Auditer la migration `20261216153000_klyx_web_research_worker.sql` et prouver le dispatcher recherche en environnement isolé sans appel OpenAI réel.
+3. Ajouter un stockage générique d'artefacts réutilisables et une vérification factuelle indépendante des sources/citations.
+4. Ajouter un suivi durable des coûts et des plafonds partagés ; entitlements et quotas au compte principal après mesure des coûts.
+5. Tester perte de réponse, absence de retry facturable, replay, idempotence, version fencing et escalade Human Ops.
+6. Assurer la reprise web/mobile, puis concevoir desktop.
 
 Ne construis pas la recherche de prestataires comme prochaine fonctionnalité isolée.
 

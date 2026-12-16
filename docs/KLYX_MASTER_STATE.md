@@ -48,7 +48,7 @@ Ce retrait ne signifie pas la suppression immédiate du code, des tables, des pr
 
 La branche contient également la première tranche de missions personnelles déjà présente dans la PR #1003 : intent `personal_task`, mode workflow `personal`, persistance du workflow et garde de clôture exigeant une preuve serveur. Cette tranche n'est pas encore un moteur universel complet.
 
-Le registre typé des capacités a été ajouté dans `lib/brain/capabilities/registry.ts`. Seules deux capacités de workflow sont actives : `mission.workflow.create_or_resume` et `mission.workflow.find_latest_active`. L'orchestrateur les utilise via `lib/brain/orchestrator/assistant-workflow.ts`. La capacité de lecture `mission.workflow.find_latest_active` possède aussi le premier worker durable versionné.
+Le registre typé des capacités est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`. Trois capacités sont désormais activées : `mission.workflow.create_or_resume`, `mission.workflow.find_latest_active` et `research.web.search`. La recherche web est une capacité serveur en lecture seule, avec worker durable versionné, confirmation explicite, source listée et reçu à empreinte SHA-256. Son activation réelle reste bloquée par défaut par les garde-fous de dépenses.
 
 ## 4. Fondations à conserver
 
@@ -69,18 +69,21 @@ La recherche de prestataires spécifique à la mission personnelle n'est pas le 
 
 Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un exécuteur universel.
 
-- Les capacités actives sont limitées à la création/reprise et à la lecture des workflows existants.
-- Recherche web, ouverture de sources, comparaison, brouillons de documents, publication externe et paiement sont catalogués comme `planned`, sans handler et non exécutables.
+- Les capacités actives comprennent la création/reprise, la lecture des workflows existants et `research.web.search`.
+- `research.web.search` dispose d'un worker versionné, borné à un appel OpenAI Responses `web_search`, en lecture seule, avec confirmation explicite et une seule tentative durable.
+- Ouverture de sources, comparaison, brouillons de documents, publication externe et paiement restent planifiés et non dispatchables.
 - Les identifiants inconnus, capacités planifiées, identités compte/profil manquantes, scopes manquants et confirmations requises échouent de manière fermée.
 - La persistance des plans v1 passe par `klyx_workflow_steps`, sans deuxième table de mission. `lib/brain/orchestrator/mission-plan-runtime.ts` valide, empreinte et persiste le plan dans l'étape `plan` du workflow personnel.
 - `klyx_workflow_actions` conserve l'action durable par étape. Le RPC `klyx_enqueue_mission_capability_job` persiste l'action puis appelle `klyx_enqueue_durable_job` dans la même transaction SQL.
 - `lib/mission-runtime-worker-server.ts` consomme le type `mission_capability_execution` via `ops_durable_jobs`, avec les leases, l'idempotence, les retries et la DLQ existants. Le worker revalide compte, profil, version du workflow, empreinte du plan et allowlist du handler.
-- Le seul handler durable actuellement activé est `mission.workflow.find_latest_active.v1`, lecture seule. Recherche web, documents, comparaison, publication, paiement et même la création/reprise de workflow ne disposent pas encore d'un worker durable et restent non dispatchables.
-- L'artefact générique et les reçus de vérification des recherches/documents ne sont pas encore implémentés.
-- Les entitlements, quotas et plafonds budgétaires ne sont pas encore intégrés au registre.
+- Les workers durables autorisés sont `mission.workflow.find_latest_active.v1` et `research.web.search.v1`. Le second exige `confirmationGranted=true`, reprend uniquement l'objectif initial de la mission, valide compte/profil/version/empreinte, limite le job à une tentative et bloque les nouvelles tentatives après un résultat externe incertain.
+- `research.web.search` utilise `lib/brain/research/openai-web-search.ts`, l'API `/api/brain/mission-research` et le worker `lib/mission-runtime-worker-server.ts`. Les sources HTTP(S) renvoyées par le tool sont enregistrées avec l'heure de récupération ; le reçu vérifie leur intégrité, pas la véracité indépendante de chaque affirmation.
+- Le résultat de recherche reste dans le JSON du workflow action ; un stockage générique d'artefacts réutilisables et une vérification factuelle indépendante restent à construire.
+- Le code et la migration sont proposés dans cette PR uniquement. Le scheduler reste désactivé par défaut, le flag de recherche est absent par défaut et aucun secret Vault de worker n'est configuré. Aucune migration ni recherche externe n'a été exécutée en production.
+- Les entitlements, quotas utilisateurs et un registre partagé de consommation/budget restent à construire. En mode gardé, le plafond fournisseur OpenAI doit être réellement configuré avant de confirmer `KLYX_PROVIDER_OPENAI_SPEND_CAP_CONFIRMED=1`.
 - Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
 
-Le plan universel v1 est maintenant intégré au parcours conversationnel des missions personnelles : KLYX peut proposer un plan structuré, le valider, le persister dans le workflow existant et le recharger dans les tours suivants. La prochaine étape est la mémoire universelle consent-aware, puis une capacité de recherche web en lecture seule avec sources vérifiées.
+Le plan universel v1 et la mémoire universelle de profil sont intégrés aux missions personnelles. La capacité de recherche web en lecture seule est maintenant présente dans le code de la PR, mais elle reste désactivée en production tant que les garde-fous de dépenses, la migration et l'activation du scheduler ne sont pas validés.
 
 ### Contrat de plan de mission v1 — livré
 
@@ -166,11 +169,11 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 
 ## 9. Prochaine séquence
 
-1. Construire le worker de recherche web en lecture seule, avec sources datées, artefacts contrôlés, coûts mesurés et vérification indépendante ; ne pas réactiver la recherche de prestataires marketplace.
-2. Ajouter la preuve de provenance et la persistance d'artefacts réutilisables dans les missions, puis les contrôles de replay/idempotence et l'escalade Human Ops.
-3. Étendre le dispatcher capacité par capacité, uniquement après handler typé, permissions, coût, confirmation et preuve de résultat.
-4. Mesurer les coûts réels, puis intégrer entitlements, quotas et budgets au niveau du compte principal ; le modèle 24 h reste une hypothèse non validée.
-5. Ajouter reprise/parité mobile ; préparer ensuite desktop.
+1. Terminer la certification du worker de recherche sur le HEAD exact et auditer la nouvelle migration SQL ; ne pas activer le scheduler en production dans cette PR.
+2. Ajouter un stockage générique d'artefacts réutilisables et une vérification indépendante des affirmations, en conservant la provenance des sources.
+3. Ajouter un suivi durable des coûts et des plafonds partagés, puis intégrer entitlements et quotas au compte principal ; le modèle 24 h reste une hypothèse non validée.
+4. Tester replay, idempotence, perte de réponse fournisseur, version fencing et escalade Human Ops pour les capacités externes.
+5. Ajouter reprise/parité mobile ; préparer ensuite desktop. Ne pas réintroduire la recherche de prestataires marketplace.
 6. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
 
 ## 10. Validation Windows

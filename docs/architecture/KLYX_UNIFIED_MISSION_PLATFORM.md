@@ -126,19 +126,24 @@ The typed catalogue is implemented in `lib/brain/capabilities/registry.ts` and w
 
 Currently enabled:
 - `mission.workflow.create_or_resume` → fixed handler `workflow.repository.create_or_resume`;
-- `mission.workflow.find_latest_active` → fixed handler `workflow.repository.find_latest_active`.
+- `mission.workflow.find_latest_active` → fixed handler `workflow.repository.find_latest_active`;
+- `research.web.search` → fixed handler `research.openai.web_search`, durable worker `research.web.search.v1`.
 
 Currently planned and non-executable:
-- web search/open and result comparison;
+- web source opening and result comparison;
 - document drafting;
 - external content publication;
 - financial payment execution.
 
-Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. Only `mission.workflow.find_latest_active` has a durable worker key, and that worker is strictly read-only. Fine-grained scope grants, provider-cost enforcement, entitlement/quota checks and generic external artifact verification are not yet integrated. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
+Web research is read-only and requires an explicit per-mission confirmation. Its server route validates the authenticated account/profile, conversation, persisted plan fingerprint and exact objective-only input. The SQL enqueue RPC stores the confirmation state in the existing workflow action and enqueues the existing `ops_durable_jobs` record atomically. The worker allows exactly one provider attempt, calls OpenAI Responses with one bounded `web_search` tool call, stores source URLs and retrieval time in the action result, and fingerprints the result before acknowledging the job. The status route verifies both the fingerprint and result reference before displaying sources.
+
+The capability is still operationally disabled by default. It requires the dedicated research flag plus the existing guarded OpenAI spend policy, including a real provider-side hard spend cap. The migration does not enable the mission scheduler; the scheduler row remains disabled by default and no Vault token is configured. No production migration, worker activation or external research call has been performed.
+
+Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. The source receipt proves provenance and result integrity, not independent factual correctness. Generic artifact storage, independent verification, shared durable provider spend accounting and entitlement/quota enforcement remain future work. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
 
 ## 6. Execution pipeline
 
-Implementation status: plan persistence and the first typed `ops_durable_jobs` dispatcher path are implemented for one read-only workflow lookup. The server persists the action first and enqueues the referenced durable job in the same SQL transaction. A separate disabled-by-default worker scheduler consumes the job and stores a fingerprinted workflow snapshot receipt. Generic result artifacts, external evidence verification and broader capability handlers remain future work. Reuse the existing durable-job authority; do not create another queue.
+Implementation status: plan persistence and two fixed read-only worker handlers are implemented in code. The workflow lookup produces a fingerprinted snapshot receipt. Web research requires explicit confirmation, revalidates the original mission objective and stores source evidence in the existing action result. The RPC and worker reuse the existing workflow-action and `ops_durable_jobs` authorities. The scheduler remains disabled by default; production migration, Vault token setup and worker activation are not completed. Generic artifact storage, independent factual verification, shared durable spend accounting and broader capability handlers remain future work. Reuse the existing durable-job authority; do not create another queue.
 
 1. Persist the planned action before enqueue.
 2. Bind it to principal account, profile, mission version and stable idempotency key.
