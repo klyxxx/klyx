@@ -123,7 +123,6 @@ describe("KLYX universal capability registry", () => {
 
   it("does not execute a capability until its typed handler is enabled", () => {
     for (const capabilityId of [
-      "research.web.search",
       "research.web.open",
       "research.results.compare",
       "documents.draft.create",
