@@ -29,8 +29,10 @@ export type KlyxTurnModel = {
     constraints: string[];
     steps: Array<{
       id: string;
+      capabilityId: string;
       expectedOutcome: string;
       capabilityStatus: "integrated" | "planned";
+      requiresConfirmation: boolean;
     }>;
   };
   memoryMessage?: string;
@@ -67,6 +69,10 @@ export function KlyxTurn({
   mission,
   missionPlan,
   memoryMessage,
+  onStartResearch,
+  researchBusyStepId,
+  researchFeedback,
+  researchResult,
 }: {
   content: string;
   variant?: KlyxTurnModel["variant"];
@@ -74,6 +80,13 @@ export function KlyxTurn({
   mission?: KlyxTurnModel["mission"];
   missionPlan?: KlyxTurnModel["missionPlan"];
   memoryMessage?: string;
+  onStartResearch?: (stepId: string) => void;
+  researchBusyStepId?: string | null;
+  researchFeedback?: string;
+  researchResult?: {
+    summary: string;
+    sources: Array<{ title: string; url: string; domain: string }>;
+  } | null;
 }) {
   if (variant === "thinking") {
     return (
@@ -123,13 +136,53 @@ export function KlyxTurn({
                       ? "Capacité intégrée"
                       : "À intégrer"}
                   </span>
+                  {step.capabilityId === "research.web.search" &&
+                    step.capabilityStatus === "integrated" && (
+                      <span className="mt-2 block">
+                        <button
+                          type="button"
+                          disabled={!onStartResearch || researchBusyStepId === step.id}
+                          onClick={() => onStartResearch?.(step.id)}
+                          className="inline-flex min-h-9 items-center rounded-lg border border-[#2563EB]/40 px-3 text-xs font-semibold text-[#2563EB] transition hover:bg-[#2563EB]/5 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {researchBusyStepId === step.id
+                            ? "Recherche en cours…"
+                            : "Lancer la recherche web"}
+                        </button>
+                      </span>
+                    )}
                 </span>
               </li>
             ))}
           </ol>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Les étapes « À intégrer » ne sont pas exécutables actuellement. Ce plan est une proposition ; aucune action externe n’a été lancée.
+            Les étapes « À intégrer » ne sont pas exécutables actuellement. Les recherches web nécessitent une confirmation explicite et un budget API autorisé.
           </p>
+          {researchFeedback && (
+            <p className="mt-2 text-xs leading-5 text-muted-foreground" role="status">
+              {researchFeedback}
+            </p>
+          )}
+          {researchResult && (
+            <div className="mt-3 space-y-2 rounded-xl border border-border/70 p-3">
+              <p className="text-xs font-semibold text-foreground">Résultat de recherche vérifié</p>
+              <p className="whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{researchResult.summary}</p>
+              <ul className="space-y-1">
+                {researchResult.sources.map((source) => (
+                  <li key={source.url}>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-medium text-[#2563EB] underline underline-offset-2"
+                    >
+                      {source.title} · {source.domain}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
       {action && (
