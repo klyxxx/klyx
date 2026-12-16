@@ -66,9 +66,32 @@ type BrainMissionPlan = {
   constraints: string[];
   steps: Array<{
     id: string;
+    capabilityId: string;
     expectedOutcome: string;
     capabilityStatus: "integrated" | "planned";
+    requiresConfirmation: boolean;
   }>;
+};
+
+type MissionResearchResult = {
+  summary: string;
+  sources: Array<{
+    title: string;
+    url: string;
+    domain: string;
+  }>;
+};
+
+type MissionResearchQueueResponse = {
+  ok?: boolean;
+  actionId?: string;
+};
+
+type MissionResearchStatusResponse = {
+  ok?: boolean;
+  status?: string;
+  errorCode?: string | null;
+  result?: MissionResearchResult;
 };
 
 type BrainPayload = {
@@ -365,6 +388,9 @@ export default function AssistantThread() {
   const [errorMessage, setErrorMessage] = useState("");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const [phaseState, setPhaseState] = useState<PhaseState>("empty");
+  const [researchBusyStepId, setResearchBusyStepId] = useState<string | null>(null);
+  const [researchFeedback, setResearchFeedback] = useState("");
+  const [researchResult, setResearchResult] = useState<MissionResearchResult | null>(null);
 
   const conversationIdRef = useRef<string | null>(null);
   const requestGenerationRef = useRef(0);
@@ -429,6 +455,9 @@ export default function AssistantThread() {
       setErrorMessage("");
       setLiveAnnouncement("");
       setPhaseState("empty");
+      setResearchBusyStepId(null);
+      setResearchFeedback("");
+      setResearchResult(null);
     }
 
     function onHistoryNavigation() {
@@ -805,6 +834,106 @@ export default function AssistantThread() {
     ]
   );
 
+  const startMissionResearch = useCallback(
+    async (stepId: string) => {
+      const requestedConversationId = conversationId;
+      if (!requestedConversationId) {
+        setResearchFeedback("Cette conversation ne possède pas encore d’identifiant de mission.");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        "Lancer une recherche web via OpenAI ? Cette opération peut entraîner des frais API variables. Elle sera bloquée si le budget KLYX et le plafond fournisseur ne sont pas autorisés. Confirmer ?"
+      );
+      if (!confirmed) return;
+
+      setResearchBusyStepId(stepId);
+      setResearchFeedback("Vérification des autorisations et mise en file de la recherche…");
+      setResearchResult(null);
+
+      const stillOnConversation = () =>
+        conversationIdRef.current === requestedConversationId;
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          router.push("/login");
+          return;
+        }
+
+        const response = await fetch("/api/brain/mission-research", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            conversationId: requestedConversationId,
+            stepId,
+            confirmation: true,
+          }),
+        });
+        const queued = await responseBody<MissionResearchQueueResponse & { code?: string }>(response);
+        if (!response.ok || !queued.actionId) {
+          const code = typeof queued.code === "string" ? queued.code : "RESEARCH_REQUEST_FAILED";
+          throw new Error(code);
+        }
+
+        if (stillOnConversation()) {
+          setResearchFeedback("Recherche autorisée et mise en file. KLYX attend le reçu vérifié.");
+        }
+
+        for (let attempt = 0; attempt < 12; attempt += 1) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 2_000));
+          if (!stillOnConversation()) return;
+
+          const statusResponse = await fetch(
+            `/api/brain/mission-research?conversationId=${encodeURIComponent(requestedConversationId)}&actionId=${encodeURIComponent(queued.actionId)}`,
+            {
+              method: "GET",
+              headers: { Authorization: `Bearer ${session.access_token}` },
+              cache: "no-store",
+            }
+          );
+          const status = await responseBody<MissionResearchStatusResponse>(statusResponse);
+          if (!statusResponse.ok || status.ok !== true) {
+            throw new Error("RESEARCH_STATUS_UNAVAILABLE");
+          }
+
+          if (status.status === "executed" && status.result) {
+            setResearchResult(status.result);
+            setResearchFeedback("Recherche terminée. Les sources et le reçu ont été vérifiés côté serveur.");
+            return;
+          }
+
+          if (status.status === "blocked" || status.status === "dead_lettered") {
+            setResearchFeedback("La recherche a été bloquée. Aucun résultat n’est considéré comme vérifié.");
+            return;
+          }
+        }
+
+        if (stillOnConversation()) {
+          setResearchFeedback("La recherche est toujours en file. Aucun résultat n’est présenté comme terminé tant que le worker n’a pas produit son reçu.");
+        }
+      } catch (error) {
+        if (!stillOnConversation()) return;
+        const code = error instanceof Error ? error.message : "RESEARCH_REQUEST_FAILED";
+        const message =
+          code.includes("WEB_SEARCH_DISABLED") || code.includes("COST_BLOCKED") || code.includes("KEY_MISSING")
+            ? "Recherche indisponible : le serveur n’autorise pas actuellement les dépenses du fournisseur."
+            : code.includes("CONFIRMATION_REQUIRED")
+              ? "Confirmation requise avant la mise en file."
+              : "La recherche n’a pas pu être confirmée. Vérifie son statut avant de relancer pour éviter un doublon.";
+        setResearchFeedback(message);
+      } finally {
+        if (stillOnConversation()) setResearchBusyStepId(null);
+      }
+    },
+    [conversationId, router]
+  );
+
   const placeholder =
     conversationId || turns.length > 0
       ? t("followUpPlaceholder")
@@ -907,6 +1036,10 @@ export default function AssistantThread() {
                       mission={turn.mission}
                       missionPlan={turn.missionPlan}
                       memoryMessage={turn.memoryMessage}
+                      onStartResearch={startMissionResearch}
+                      researchBusyStepId={researchBusyStepId}
+                      researchFeedback={researchFeedback}
+                      researchResult={researchResult}
                     />
                   )}
                 </li>
