@@ -17,6 +17,7 @@ describe("KLYX universal capability registry", () => {
     expect(enabled).toEqual([
       "mission.workflow.create_or_resume",
       "mission.workflow.find_latest_active",
+      "research.web.search",
     ]);
 
     for (const capability of listKlyxCapabilities()) {
@@ -67,6 +68,35 @@ describe("KLYX universal capability registry", () => {
       "workflow.repository.find_latest_active"
     );
     expect(execution.idempotencyRequired).toBe(false);
+  });
+
+  it("binds web research to a fixed read-only worker and requires confirmation", () => {
+    const context = {
+      accountId: "account-123",
+      profileId: "profile-456",
+      grantedScopes: ["research:read"],
+      confirmationGranted: true,
+    };
+    const execution = bindKlyxCapabilityExecutionContext({
+      capabilityId: "research.web.search",
+      context,
+    });
+
+    expect(execution).toMatchObject({
+      capabilityId: "research.web.search",
+      version: 1,
+      handlerKey: "research.openai.web_search",
+      accountId: "account-123",
+      profileId: "profile-456",
+      idempotencyRequired: true,
+      verification: "source_evidence",
+    });
+    expect(() =>
+      bindKlyxCapabilityExecutionContext({
+        capabilityId: "research.web.search",
+        context: { ...context, confirmationGranted: false },
+      })
+    ).toThrow("KLYX_CAPABILITY_CONFIRMATION_REQUIRED");
   });
 
   it("fails closed when identity context is missing", () => {
@@ -136,7 +166,10 @@ describe("KLYX universal capability registry", () => {
       .filter((capability) => capability.durableWorkerKey !== null)
       .map((capability) => capability.id);
 
-    expect(durable).toEqual(["mission.workflow.find_latest_active"]);
+    expect(durable).toEqual([
+      "mission.workflow.find_latest_active",
+      "research.web.search",
+    ]);
     expect(
       KLYX_CAPABILITY_REGISTRY["mission.workflow.find_latest_active"]
         .durableWorkerKey
@@ -150,7 +183,10 @@ describe("KLYX universal capability registry", () => {
     ).toBe(false);
 
     for (const capability of listKlyxCapabilities()) {
-      if (capability.id !== "mission.workflow.find_latest_active") {
+      if (
+        capability.id !== "mission.workflow.find_latest_active" &&
+        capability.id !== "research.web.search"
+      ) {
         expect(capability.durableWorkerKey).toBeNull();
       }
     }
