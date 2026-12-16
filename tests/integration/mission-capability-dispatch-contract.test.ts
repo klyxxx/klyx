@@ -10,6 +10,9 @@ function read(path: string): string {
 const migration = read(
   "supabase/migrations/20261215100000_klyx_mission_capability_dispatcher.sql"
 );
+const researchMigration = read(
+  "supabase/migrations/20261216153000_klyx_web_research_worker.sql"
+);
 const runtime = read("lib/brain/orchestrator/mission-plan-runtime.ts");
 const worker = read("lib/mission-runtime-worker-server.ts");
 const route = read("app/api/ops/mission-runtime-tick/route.ts");
@@ -83,27 +86,34 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(runtime).toContain("mission-capability:");
     expect(runtime).toContain("klyx_persist_universal_mission_plan");
     expect(runtime).toContain("klyx_enqueue_mission_capability_job");
+    expect(runtime).toContain("assertKlyxOpenAiWebResearchConfigured");
+    expect(runtime).toContain("confirmationGranted: input.confirmationGranted === true");
+    expect(runtime).toContain("p_confirmation_granted: input.confirmationGranted === true");
   });
 
-  it("keeps the durable worker allowlist limited to one read-only registered capability", () => {
+  it("allows only fixed read-only mission handlers and binds research confirmation server-side", () => {
     expect(registry).toContain(
       'durableWorkerKey: "mission.workflow.find_latest_active.v1"'
     );
     expect(registry).toContain(
-      'durableWorkerKey: null'
+      'durableWorkerKey: "research.web.search.v1"'
     );
-    expect(migration).toContain(
-      "p_capability_id is distinct from 'mission.workflow.find_latest_active'"
-    );
-    expect(migration).toContain(
-      "p_capability_version is distinct from 1"
+    expect(researchMigration).toContain("'research.web.search'");
+    expect(researchMigration).toContain("'research.web.search.v1'");
+    expect(researchMigration).toContain("p_confirmation_granted is distinct from");
+    expect(researchMigration).toContain("v_action.requires_confirmation is distinct from p_confirmation_granted");
+    expect(researchMigration).toContain(
+      "when p_capability_id = 'research.web.search' then 1"
     );
     expect(worker).toContain(
       'case "mission.workflow.find_latest_active.v1"'
     );
     expect(worker).toContain(
-      'definition.durableWorkerKey !== WORKER_KEY'
+      'case "research.web.search.v1"'
     );
+    expect(worker).toContain("authorization?.confirmationGranted !== true");
+    expect(worker).toContain("workflow.context?.missionObjective");
+    expect(worker).toContain("executeKlyxOpenAiWebSearch");
     expect(worker).not.toContain("eval(");
     expect(worker).not.toContain("new Function(");
     expect(worker).not.toContain("import(");
@@ -126,6 +136,7 @@ describe("KLYX universal mission capability dispatcher", () => {
   it("persists a server-generated result fingerprint before acknowledging job success", () => {
     expect(worker).toContain("resultFingerprint: outputFingerprint");
     expect(worker).toContain("resultRef");
+    expect(worker).toContain("verification: definition.verification");
     expect(worker).toContain('status: "executed"');
     expect(worker).toContain("completeKlyxDurableJob");
     expect(worker).toContain("KLYX_MISSION_WORKER_WORKFLOW_VERSION_CONFLICT");
