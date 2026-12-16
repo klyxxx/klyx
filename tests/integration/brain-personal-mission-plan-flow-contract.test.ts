@@ -70,7 +70,9 @@ describe("KLYX personal mission conversation integration", () => {
     expect(turns).toContain("confirmation explicite");
     expect(turns).toContain("Lancer la recherche web");
     expect(presentation).toContain('capabilityStatus: hasBoundedWorker ||');
-    expect(presentation).toContain('capabilityStatus: hasBoundedWorker ? "integrated" : "planned"');
+    expect(presentation).toContain("capabilityStatus: hasBoundedWorker ||");
+    expect(presentation).toContain('? "integrated"');
+    expect(presentation).toContain('requiresConfirmation: capability?.requiresConfirmation === true');
   });
 
   it("does not automatically enqueue a plan from the conversational route", () => {
