@@ -8,11 +8,14 @@ export type KlyxCapabilityEffect =
 
 export type KlyxCapabilityValueType = "text" | "reference" | "reference_list" | "structured";
 
-export type KlyxDurableWorkerKey = "mission.workflow.find_latest_active.v1";
+export type KlyxDurableWorkerKey =
+  | "mission.workflow.find_latest_active.v1"
+  | "research.web.search.v1";
 
 export type KlyxCapabilityHandlerKey =
   | "workflow.repository.create_or_resume"
-  | "workflow.repository.find_latest_active";
+  | "workflow.repository.find_latest_active"
+  | "research.openai.web_search";
 
 export type KlyxCapabilityDefinition = {
   id: string;
@@ -90,18 +93,21 @@ export const KLYX_CAPABILITY_REGISTRY = {
     id: "research.web.search",
     version: 1,
     domain: "research",
-    availability: "planned",
-    handlerKey: null,
-    durableWorkerKey: null,
+    availability: "enabled",
+    handlerKey: "research.openai.web_search",
+    durableWorkerKey: "research.web.search.v1",
     inputSchema: { query: "text" },
-    outputSchema: { sources: "reference_list" },
+    outputSchema: {
+      summary: "text",
+      sources: "reference_list",
+    },
     effect: "read_only",
     permissionScopes: ["research:read"],
-    requiresConfirmation: false,
+    requiresConfirmation: true,
     identityScope: "principal_account_and_profile",
     costClass: "external_provider",
     billingPolicy: "not_configured",
-    idempotencyPolicy: "not_applicable",
+    idempotencyPolicy: "required",
     verification: "source_evidence",
   },
   "research.web.open": {
