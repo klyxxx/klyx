@@ -4,7 +4,7 @@ import { toKlyxPublicMissionPlan } from "../../lib/brain/orchestrator/mission-pl
 import { validateKlyxMissionPlan } from "../../lib/brain/orchestrator/mission-plan";
 
 describe("KLYX public mission plan presentation", () => {
-  it("marks external research as planned rather than executable", () => {
+  it("marks the confirmed read-only research worker as integrated", () => {
     const plan = validateKlyxMissionPlan({
       schemaVersion: 1,
       objective: "Comparer des offres.",
@@ -22,9 +22,11 @@ describe("KLYX public mission plan presentation", () => {
       ],
     });
 
-    expect(toKlyxPublicMissionPlan(plan).steps[0].capabilityStatus).toBe(
-      "planned"
-    );
+    expect(toKlyxPublicMissionPlan(plan).steps[0]).toMatchObject({
+      capabilityStatus: "integrated",
+      requiresConfirmation: true,
+      capabilityId: "research.web.search",
+    });
   });
 
   it("marks only the bounded read-only worker as integrated", () => {

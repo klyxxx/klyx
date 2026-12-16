@@ -28,7 +28,7 @@ describe("KLYX universal capability registry", () => {
   });
 
   it("resolves only exact registered identifiers and rejects arbitrary model output", () => {
-    expect(resolveKlyxCapability("research.web.search")?.availability).toBe("planned");
+    expect(resolveKlyxCapability("research.web.search")?.availability).toBe("enabled");
     expect(resolveKlyxCapability("constructor")).toBeNull();
     expect(resolveKlyxCapability("__proto__")).toBeNull();
     expect(resolveKlyxCapability("node:child_process")).toBeNull();

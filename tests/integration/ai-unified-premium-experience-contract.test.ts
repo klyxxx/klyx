@@ -91,6 +91,12 @@ describe(
             ),
             path.join(
               "lib",
+              "brain",
+              "research",
+              "openai-web-search.ts"
+            ),
+            path.join(
+              "lib",
               "photo-vision-analysis.ts"
             ),
           ].sort()

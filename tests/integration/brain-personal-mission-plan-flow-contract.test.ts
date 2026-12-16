@@ -67,7 +67,9 @@ describe("KLYX personal mission conversation integration", () => {
     expect(thread).toContain("missionPlan={turn.missionPlan}");
     expect(turns).toContain("missionPlan.steps.map");
     expect(turns).toContain("À intégrer");
-    expect(turns).toContain("aucune action externe");
+    expect(turns).toContain("confirmation explicite");
+    expect(turns).toContain("Lancer la recherche web");
+    expect(presentation).toContain('capabilityStatus: hasBoundedWorker ||');
     expect(presentation).toContain('capabilityStatus: hasBoundedWorker ? "integrated" : "planned"');
   });
 

@@ -192,7 +192,7 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(assistantThread).toContain('frais API variables');
     expect(assistantThread).toContain('confirmation: true');
     expect(assistantThread).toContain('/api/brain/mission-research');
-    expect(assistantThread).toContain('Les sources et le reçu ont été vérifiés côté serveur');
+    expect(assistantThread).toContain('L’intégrité du reçu et des liens sources a été contrôlée côté serveur');
     expect(assistantTurns).toContain('Lancer la recherche web');
     expect(assistantTurns).toContain('rel="noopener noreferrer"');
   });
