@@ -150,6 +150,11 @@ export async function GET(request: Request) {
     const actionId = url.searchParams.get("actionId") ?? "";
     if (!conversationId || !actionId) return jsonError(400, "KLYX_MISSION_RESEARCH_STATUS_INPUT_INVALID");
 
+    const { canonicalProfile } = await getAuthenticatedProfile(request);
+    const policy = API_RATE_LIMIT_POLICIES.brainRespond;
+    const rateLimit = await consumeApiRateLimit(canonicalProfile.id, policy);
+    if (!rateLimit.allowed) return apiRateLimitExceededResponse(policy, rateLimit);
+
     const context = await resolveContext(request, conversationId);
     const { data, error } = await supabaseAdmin
       .from("klyx_workflow_actions")
