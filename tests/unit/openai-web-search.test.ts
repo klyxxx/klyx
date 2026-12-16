@@ -93,6 +93,16 @@ describe("KLYX OpenAI web research adapter", () => {
     });
   });
 
+  it("rejects provider responses without usage counters instead of recording an understated cost", () => {
+    expect(() => parseKlyxOpenAiWebResearchResponse({
+      ...providerPayload,
+      usage: { total_tokens: 1120 },
+    }, {
+      query: "test",
+      retrievedAt: "2026-12-16T12:00:00.000Z",
+    })).toThrow("KLYX_RESEARCH_USAGE_METRICS_MISSING");
+  });
+
   it("rejects non-search web tool actions even if they contain source-shaped data", () => {
     expect(() => parseKlyxOpenAiWebResearchResponse({
       output_text: "Not a search",
