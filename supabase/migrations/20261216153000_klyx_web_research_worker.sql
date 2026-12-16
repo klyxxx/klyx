@@ -145,12 +145,10 @@ begin
     end if;
 
     v_binding := v_plan_step_definition->'inputBindings'->0;
-    if jsonb_typeof(v_binding) is distinct from 'object'
-       or jsonb_object_length(v_binding) <> 2
-       or v_binding->>'inputKey' is distinct from 'query'
-       or jsonb_typeof(v_binding->'source') is distinct from 'object'
-       or jsonb_object_length(v_binding->'source') <> 1
-       or v_binding->'source'->>'kind' is distinct from 'objective'
+    if v_binding is distinct from jsonb_build_object(
+         'inputKey', 'query',
+         'source', jsonb_build_object('kind', 'objective')
+       )
        or (v_plan->>'objective') is distinct from
           (v_workflow.context->>'missionObjective')
     then
