@@ -194,7 +194,8 @@ describe("KLYX universal mission capability dispatcher", () => {
 
   it("requires a fresh user confirmation in the UI and displays server-verified sources", () => {
     expect(assistantThread).toContain('window.confirm(');
-    expect(assistantThread).toContain('frais API variables');
+    expect(assistantThread).toContain('0,01 $ par appel');
+    expect(assistantThread).toContain('40 $ / million en sortie');
     expect(assistantThread).toContain('confirmation: true');
     expect(assistantThread).toContain('/api/brain/mission-research');
     expect(assistantThread).toContain('L’intégrité du reçu et des liens sources a été contrôlée côté serveur');
