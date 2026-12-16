@@ -904,7 +904,7 @@ export default function AssistantThread() {
 
           if (status.status === "executed" && status.result) {
             setResearchResult(status.result);
-            setResearchFeedback("Recherche terminée. Les sources et le reçu ont été vérifiés côté serveur.");
+            setResearchFeedback("Recherche terminée. L’intégrité du reçu et des liens sources a été contrôlée côté serveur.");
             return;
           }
 
