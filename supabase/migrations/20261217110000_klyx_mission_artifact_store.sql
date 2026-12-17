@@ -151,7 +151,10 @@ begin
      or p_action_result->>'resultFingerprint' is distinct from p_output_sha256
      or p_action_result->>'resultRef' is distinct from
         ('mission-capability:' || p_action_id::text || ':' || p_output_sha256)
-     or p_action_result->'output'->'research' is distinct from p_content
+     or p_action_result->'output'->>'artifactType' is distinct from p_artifact_type
+     or p_action_result->'output'->>'contentSha256' is distinct from p_content_sha256
+     or p_action_result->'output'->>'artifactRef' is distinct from
+        ('mission-artifact:' || p_action_id::text || ':' || p_content_sha256)
   then
     raise exception 'KLYX_MISSION_ARTIFACT_ACTION_RESULT_INVALID';
   end if;
