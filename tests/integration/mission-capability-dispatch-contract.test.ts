@@ -13,6 +13,10 @@ const migration = read(
 const researchMigration = read(
   "supabase/migrations/20261216153000_klyx_web_research_worker.sql"
 );
+const artifactMigration = read(
+  "supabase/migrations/20261217110000_klyx_mission_artifact_store.sql"
+);
+const artifactStore = read("lib/brain/research/mission-artifact-store.ts");
 const runtime = read("lib/brain/orchestrator/mission-plan-runtime.ts");
 const worker = read("lib/mission-runtime-worker-server.ts");
 const route = read("app/api/ops/mission-runtime-tick/route.ts");
@@ -198,7 +202,9 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(assistantThread).toContain('40 $ / million en sortie');
     expect(assistantThread).toContain('confirmation: true');
     expect(assistantThread).toContain('/api/brain/mission-research');
-    expect(assistantThread).toContain('L’intégrité du reçu et des liens sources a été contrôlée côté serveur');
+    expect(assistantThread).toContain('L’empreinte du résultat et la provenance des liens ont été contrôlées');
+    expect(assistantThread).toContain('L’exactitude factuelle n’a pas été vérifiée indépendamment.');
+    expect(assistantTurns).toContain('Exactitude factuelle non vérifiée indépendamment.');
     expect(assistantTurns).toContain('Lancer la recherche web');
     expect(assistantTurns).toContain('rel="noopener noreferrer"');
   });
@@ -213,6 +219,52 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(researchAdapter).toContain('WEB_SEARCH_TOOL_COST_MICRO_USD');
     expect(researchAdapter).toContain('KLYX_RESEARCH_PROVIDER_NETWORK_OUTCOME_UNKNOWN');
     expect(researchAdapter).toContain('KLYX_RESEARCH_WEB_SEARCH_SOURCES_MISSING');
+  });
+
+  it("stores external research as an immutable, profile-scoped, fingerprinted artifact", () => {
+    expect(artifactMigration).toContain("create table if not exists public.klyx_mission_artifacts");
+    expect(artifactMigration).toContain("create table if not exists public.klyx_mission_artifact_verifications");
+    expect(artifactMigration).toContain("alter table public.klyx_mission_artifacts enable row level security");
+    expect(artifactMigration).toContain("alter table public.klyx_mission_artifact_verifications enable row level security");
+    expect(artifactMigration).toContain("revoke all on table public.klyx_mission_artifacts from public, anon, authenticated");
+    expect(artifactMigration).toContain("revoke all on table public.klyx_mission_artifact_verifications from public, anon, authenticated");
+    expect(artifactMigration).toContain("KLYX_MISSION_ARTIFACT_IMMUTABLE");
+    expect(artifactMigration).toContain("canonical_content");
+    expect(artifactMigration).toContain("content_sha256");
+    expect(artifactMigration).toContain("'mission_standard_90d_v1'");
+    expect(artifactMigration).toContain("interval '90 days'");
+    expect(artifactMigration).toContain("mission_artifact_created");
+    expect(artifactMigration).toContain("mission_artifact_expired");
+    expect(artifactMigration).toContain("klyx_purge_expired_mission_artifacts");
+    expect(artifactMigration).toContain("from public, anon, authenticated");
+    expect(artifactMigration).toContain("to service_role");
+    expect(artifactMigration).not.toContain("create table if not exists public.ops_mission_jobs");
+    expect(artifactMigration).not.toContain("create table if not exists public.klyx_mission_plans");
+  });
+
+  it("atomically persists the artifact, provenance receipt and action completion", () => {
+    expect(artifactMigration).toContain("klyx_persist_mission_artifact_and_complete_action");
+    expect(artifactMigration).toContain("v_action.status not in ('executing', 'executed')");
+    expect(artifactMigration).toContain("p_content_canonical::jsonb is distinct from p_content");
+    expect(artifactMigration).toContain("p_output_canonical::jsonb is distinct from p_action_result->'output'");
+    expect(artifactMigration).toContain("p_action_result->'output'->>'artifactRef'");
+    expect(artifactMigration).toContain("insert into public.klyx_mission_artifact_verifications");
+    expect(artifactMigration).toContain("update public.klyx_workflow_actions");
+    expect(artifactMigration).toContain("insert into public.klyx_workflow_events");
+    expect(artifactStore).toContain("klyx_persist_mission_artifact_and_complete_action");
+    expect(artifactStore).toContain("verifyKlyxResearchArtifactContent");
+    expect(artifactStore).toContain("factualAccuracy: \"not_assessed\"");
+    expect(worker).toContain("persistKlyxMissionResearchArtifact");
+    expect(worker).toContain("assertKlyxMissionResearchArtifactForAction");
+    expect(worker).not.toContain("actionResult: storedResult");
+    expect(researchRoute).toContain("loadKlyxMissionResearchArtifact");
+    expect(researchRoute).toContain("artifact.contentSha256 !== contentSha256");
+  });
+
+  it("does not claim that URL provenance or a SHA-256 receipt independently proves factual accuracy", () => {
+    expect(artifactStore).toContain("factualAccuracy: \"not_assessed\"");
+    expect(artifactMigration).toContain("factual_accuracy");
+    expect(assistantTurns).toContain("Exactitude factuelle non vérifiée indépendamment.");
   });
 
   it("does not grant browser access or activate production work during migration", () => {
