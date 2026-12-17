@@ -17,6 +17,7 @@ const artifactMigration = read(
   "supabase/migrations/20261217110000_klyx_mission_artifact_store.sql"
 );
 const artifactStore = read("lib/brain/research/mission-artifact-store.ts");
+const artifactVerification = read("lib/brain/research/mission-artifact-verification.ts");
 const runtime = read("lib/brain/orchestrator/mission-plan-runtime.ts");
 const worker = read("lib/mission-runtime-worker-server.ts");
 const route = read("app/api/ops/mission-runtime-tick/route.ts");
@@ -253,7 +254,7 @@ describe("KLYX universal mission capability dispatcher", () => {
     expect(artifactMigration).toContain("insert into public.klyx_workflow_events");
     expect(artifactStore).toContain("klyx_persist_mission_artifact_and_complete_action");
     expect(artifactStore).toContain("verifyKlyxResearchArtifactContent");
-    expect(artifactStore).toContain("factualAccuracy: \"not_assessed\"");
+    expect(artifactVerification).toContain("factualAccuracy: \"not_assessed\"");
     expect(worker).toContain("persistKlyxMissionResearchArtifact");
     expect(worker).toContain("assertKlyxMissionResearchArtifactForAction");
     expect(worker).not.toContain("actionResult: storedResult");
@@ -262,7 +263,7 @@ describe("KLYX universal mission capability dispatcher", () => {
   });
 
   it("does not claim that URL provenance or a SHA-256 receipt independently proves factual accuracy", () => {
-    expect(artifactStore).toContain("factualAccuracy: \"not_assessed\"");
+    expect(artifactVerification).toContain("factualAccuracy: \"not_assessed\"");
     expect(artifactMigration).toContain("factual_accuracy");
     expect(assistantTurns).toContain("Exactitude factuelle non vérifiée indépendamment.");
   });
