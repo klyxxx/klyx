@@ -113,8 +113,10 @@ describe("KLYX mission artifact provenance verifier", () => {
       "KLYX_MISSION_ARTIFACT_USAGE_RECEIPT_INVALID"
     );
 
-    const missingTokens = validResearch();
-    missingTokens.usage.outputTokens = null;
+    const missingTokens = {
+      ...validResearch(),
+      usage: { ...validResearch().usage, outputTokens: null },
+    };
     expect(() => verifyKlyxResearchArtifactContent(missingTokens)).toThrow(
       "KLYX_MISSION_ARTIFACT_USAGE_INVALID"
     );
