@@ -80,6 +80,19 @@ type MissionResearchResult = {
     url: string;
     domain: string;
   }>;
+  artifact?: {
+    id: string;
+    sha256: string;
+    expiresAt: string;
+  };
+  verification?: {
+    id: string;
+    verifierKey: string;
+    verdict: "passed";
+    factualAccuracy: "not_assessed";
+    checks: Record<string, unknown>;
+    createdAt: string;
+  };
 };
 
 type MissionResearchQueueResponse = {
@@ -92,6 +105,20 @@ type MissionResearchStatusResponse = {
   status?: string;
   errorCode?: string | null;
   result?: MissionResearchResult;
+  artifact?: {
+    id: string;
+    type: string;
+    sha256: string;
+    expiresAt: string;
+  };
+  verification?: {
+    id: string;
+    verifierKey: string;
+    verdict: "passed";
+    factualAccuracy: "not_assessed";
+    checks: Record<string, unknown>;
+    createdAt: string;
+  };
 };
 
 type BrainPayload = {
@@ -902,9 +929,24 @@ export default function AssistantThread() {
             throw new Error("RESEARCH_STATUS_UNAVAILABLE");
           }
 
-          if (status.status === "executed" && status.result) {
-            setResearchResult(status.result);
-            setResearchFeedback("Recherche terminée. L’intégrité du reçu et des liens sources a été contrôlée côté serveur.");
+          if (
+            status.status === "executed" &&
+            status.result &&
+            status.artifact &&
+            status.verification?.verdict === "passed"
+          ) {
+            setResearchResult({
+              ...status.result,
+              artifact: {
+                id: status.artifact.id,
+                sha256: status.artifact.sha256,
+                expiresAt: status.artifact.expiresAt,
+              },
+              verification: status.verification,
+            });
+            setResearchFeedback(
+              "Recherche terminée. L’empreinte du résultat et la provenance des liens ont été contrôlées. L’exactitude factuelle n’a pas été vérifiée indépendamment."
+            );
             return;
           }
 
