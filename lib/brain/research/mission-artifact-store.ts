@@ -174,6 +174,7 @@ export type PersistedKlyxMissionArtifact = {
   contentSha256: string;
   expiresAt: string;
   created: boolean;
+  actionResult: PlainRecord;
 };
 
 function firstRow<T>(value: unknown): T {
@@ -184,31 +185,32 @@ function firstRow<T>(value: unknown): T {
   return rows[0] as T;
 }
 
-/** Atomically persists the immutable artifact, verifier receipt and action result. */
+/** Atomically persists the artifact, verifier receipt and compact action reference. */
 export async function persistKlyxMissionResearchArtifact(input: {
   accountId: string;
   profileId: string;
   workflowId: string;
   workflowVersion: number;
   actionId: string;
-  output: PlainRecord;
-  actionResult: PlainRecord;
+  researchContent: PlainRecord;
 }): Promise<PersistedKlyxMissionArtifact> {
-  const research = input.output.research;
-  const verified = verifyKlyxResearchArtifactContent(research);
-  const canonicalOutput = canonicalizeKlyxMissionArtifact(input.output);
+  const verified = verifyKlyxResearchArtifactContent(input.researchContent);
+  const output: PlainRecord = {
+    artifactRef: "mission-artifact:" + input.actionId + ":" + verified.contentSha256,
+    artifactType: ARTIFACT_TYPE,
+    contentSha256: verified.contentSha256,
+  };
+  const canonicalOutput = canonicalizeKlyxMissionArtifact(output);
   const outputSha256 = sha256(canonicalOutput);
-  const actionResult = input.actionResult;
-
-  if (
-    actionResult.schemaVersion !== 1 ||
-    actionResult.capabilityId !== "research.web.search" ||
-    actionResult.resultFingerprint !== outputSha256 ||
-    actionResult.resultRef !== "mission-capability:" + input.actionId + ":" + outputSha256 ||
-    actionResult.verification !== "source_evidence"
-  ) {
-    throw new Error("KLYX_MISSION_ARTIFACT_ACTION_RESULT_INVALID");
-  }
+  const actionResult: PlainRecord = {
+    schemaVersion: 1,
+    capabilityId: "research.web.search",
+    output,
+    verification: "source_evidence",
+    resultFingerprint: outputSha256,
+    resultRef: "mission-capability:" + input.actionId + ":" + outputSha256,
+    verifiedAt: new Date().toISOString(),
+  };
 
   const { data, error } = await supabaseAdmin.rpc(
     "klyx_persist_mission_artifact_and_complete_action",
@@ -255,9 +257,9 @@ export async function persistKlyxMissionResearchArtifact(input: {
     contentSha256: row.content_sha256,
     expiresAt: row.expires_at,
     created: row.created,
+    actionResult,
   };
 }
-
 export type LoadedKlyxMissionResearchArtifact = {
   artifactId: string;
   artifactType: string;
