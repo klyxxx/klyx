@@ -180,21 +180,21 @@ export async function GET(request: Request) {
 
     const result = action.result;
     const output = result && isRecord(result.output) ? result.output : null;
-    const research = output && isRecord(output.research) ? output.research : null;
     const resultFingerprint = typeof result?.resultFingerprint === "string" ? result.resultFingerprint : "";
+    const contentSha256 =
+      typeof output?.contentSha256 === "string" ? output.contentSha256 : "";
     if (
       !result ||
       result.schemaVersion !== 1 ||
       result.capabilityId !== "research.web.search" ||
       result.verification !== "source_evidence" ||
       !/^[0-9a-f]{64}$/.test(resultFingerprint) ||
+      !/^[0-9a-f]{64}$/.test(contentSha256) ||
       result.resultRef !== "mission-capability:" + action.id + ":" + resultFingerprint ||
       !output ||
-      fingerprint(output) !== resultFingerprint ||
-      !research ||
-      typeof research.summary !== "string" ||
-      !Array.isArray(research.sources) ||
-      research.sources.length === 0
+      output.artifactType !== "research.web_report" ||
+      output.artifactRef !== "mission-artifact:" + action.id + ":" + contentSha256 ||
+      fingerprint(output) !== resultFingerprint
     ) return jsonError(500, "KLYX_MISSION_RESEARCH_RECEIPT_INVALID");
 
     const artifact = await loadKlyxMissionResearchArtifact({
@@ -203,11 +203,9 @@ export async function GET(request: Request) {
       workflowId: context.workflow.id,
       actionId: action.id,
     });
-    if (
-      !artifact ||
-      artifact.contentSha256 !== fingerprint(research) ||
-      artifact.contentSha256 !== fingerprint(artifact.content)
-    ) return jsonError(500, "KLYX_MISSION_RESEARCH_ARTIFACT_INVALID");
+    if (!artifact || artifact.contentSha256 !== contentSha256) {
+      return jsonError(500, "KLYX_MISSION_RESEARCH_ARTIFACT_INVALID");
+    }
 
     return NextResponse.json({
       ok: true,
