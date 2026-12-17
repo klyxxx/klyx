@@ -26,6 +26,10 @@ import {
 } from "@/lib/durable-jobs-server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { executeKlyxOpenAiWebSearch } from "@/lib/brain/research/openai-web-search";
+import {
+  assertKlyxMissionResearchArtifactForAction,
+  persistKlyxMissionResearchArtifact,
+} from "@/lib/brain/research/mission-artifact-store";
 
 const MISSION_CAPABILITY_JOB = "mission_capability_execution";
 const DURABLE_WORKER_KEYS = {
@@ -625,6 +629,21 @@ async function completeAlreadyExecutedAction(
     throw new Error("KLYX_MISSION_WORKER_STORED_RESULT_INVALID");
   }
 
+  if (action.action_type === "research.web.search") {
+    const authorization = record(action.authorization_context);
+    const profileId =
+      typeof authorization?.profileId === "string"
+        ? authorization.profileId
+        : "";
+    await assertKlyxMissionResearchArtifactForAction({
+      accountId: action.account_id,
+      profileId,
+      workflowId: action.workflow_id,
+      actionId: action.id,
+      expectedContentSha256: resultFingerprint,
+    });
+  }
+
   await completeKlyxDurableJob({
     jobId: job.jobId,
     leaseToken: job.leaseToken,
@@ -715,25 +734,37 @@ async function processMissionCapabilityJob(input: {
       verifiedAt: new Date().toISOString(),
     };
 
-    const { data: updated, error: updateError } = await supabaseAdmin
-      .from("klyx_workflow_actions")
-      .update({
-        status: "executed",
-        result: storedResult,
-        error_code: null,
-        executed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", action.id)
-      .eq("account_id", action.account_id)
-      .eq("status", "executing")
-      .select("id")
-      .maybeSingle();
-
-    if (updateError || !updated) {
-      throw new Error("KLYX_MISSION_WORKER_ACTION_RESULT_PERSIST_FAILED", {
-        cause: updateError ?? undefined,
+    if (definition.durableWorkerKey === "research.web.search.v1") {
+      await persistKlyxMissionResearchArtifact({
+        accountId: action.account_id,
+        profileId: workflow.profile_id,
+        workflowId: workflow.id,
+        workflowVersion: Number(workflow.version),
+        actionId: action.id,
+        output,
+        actionResult: storedResult,
       });
+    } else {
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from("klyx_workflow_actions")
+        .update({
+          status: "executed",
+          result: storedResult,
+          error_code: null,
+          executed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", action.id)
+        .eq("account_id", action.account_id)
+        .eq("status", "executing")
+        .select("id")
+        .maybeSingle();
+
+      if (updateError || !updated) {
+        throw new Error("KLYX_MISSION_WORKER_ACTION_RESULT_PERSIST_FAILED", {
+          cause: updateError ?? undefined,
+        });
+      }
     }
 
     await completeKlyxDurableJob({
