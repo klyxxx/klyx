@@ -86,6 +86,11 @@ export function KlyxTurn({
   researchResult?: {
     summary: string;
     sources: Array<{ title: string; url: string; domain: string }>;
+    artifact?: { id: string; sha256: string; expiresAt: string };
+    verification?: {
+      verdict: "passed";
+      factualAccuracy: "not_assessed";
+    };
   } | null;
 }) {
   if (variant === "thinking") {
@@ -166,6 +171,11 @@ export function KlyxTurn({
           {researchResult && (
             <div className="mt-3 space-y-2 rounded-xl border border-border/70 p-3">
               <p className="text-xs font-semibold text-foreground">Résultat de recherche avec sources</p>
+              {researchResult.verification?.verdict === "passed" && (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Provenance des liens et empreinte vérifiées. Exactitude factuelle non vérifiée indépendamment.
+                </p>
+              )}
               <p className="whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{researchResult.summary}</p>
               <ul className="space-y-1">
                 {researchResult.sources.map((source) => (
@@ -181,6 +191,11 @@ export function KlyxTurn({
                   </li>
                 ))}
               </ul>
+              {researchResult.artifact && (
+                <p className="text-[11px] leading-5 text-muted-foreground">
+                  Artefact conservé jusqu’au {new Date(researchResult.artifact.expiresAt).toLocaleDateString("fr-FR")}.
+                </p>
+              )}
             </div>
           )}
         </section>
