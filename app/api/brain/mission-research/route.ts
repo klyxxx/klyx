@@ -5,6 +5,7 @@ import { getAuthenticatedProfile } from "@/lib/api-auth";
 import { API_RATE_LIMIT_POLICIES, apiRateLimitExceededResponse, consumeApiRateLimit } from "@/lib/api-rate-limit";
 import { resolveAssistantConversation } from "@/lib/assistant-conversation";
 import { enqueueKlyxMissionCapabilityStep, loadLatestKlyxMissionPlan } from "@/lib/brain/orchestrator/mission-plan-runtime";
+import { loadKlyxMissionResearchArtifact } from "@/lib/brain/research/mission-artifact-store";
 import { allowedNextWorkflowSteps, type WorkflowMode, type WorkflowStatus, type WorkflowStep } from "@/lib/brain/orchestrator/state-machine";
 import type { WorkflowSnapshot } from "@/lib/brain/orchestrator/repository";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -196,10 +197,29 @@ export async function GET(request: Request) {
       research.sources.length === 0
     ) return jsonError(500, "KLYX_MISSION_RESEARCH_RECEIPT_INVALID");
 
+    const artifact = await loadKlyxMissionResearchArtifact({
+      accountId: context.account.id,
+      profileId: context.canonicalProfile.id,
+      workflowId: context.workflow.id,
+      actionId: action.id,
+    });
+    if (
+      !artifact ||
+      artifact.contentSha256 !== fingerprint(research) ||
+      artifact.contentSha256 !== fingerprint(artifact.content)
+    ) return jsonError(500, "KLYX_MISSION_RESEARCH_ARTIFACT_INVALID");
+
     return NextResponse.json({
       ok: true,
       status: "executed",
-      result: research,
+      result: artifact.content,
+      artifact: {
+        id: artifact.artifactId,
+        type: artifact.artifactType,
+        sha256: artifact.contentSha256,
+        expiresAt: artifact.expiresAt,
+      },
+      verification: artifact.verification,
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
     return jsonError(500, "KLYX_MISSION_RESEARCH_STATUS_FAILED");
