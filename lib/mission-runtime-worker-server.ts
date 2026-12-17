@@ -635,12 +635,16 @@ async function completeAlreadyExecutedAction(
       typeof authorization?.profileId === "string"
         ? authorization.profileId
         : "";
+    const researchContent = record(output?.research);
+    if (!researchContent) {
+      throw new Error("KLYX_MISSION_WORKER_STORED_RESEARCH_ARTIFACT_INVALID");
+    }
     await assertKlyxMissionResearchArtifactForAction({
       accountId: action.account_id,
       profileId,
       workflowId: action.workflow_id,
       actionId: action.id,
-      expectedContentSha256: resultFingerprint,
+      expectedContentSha256: sha256(canonicalJson(researchContent)),
     });
   }
 
