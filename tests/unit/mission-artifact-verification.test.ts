@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalizeKlyxMissionArtifact,
   verifyKlyxResearchArtifactContent,
-} from "@/lib/brain/research/mission-artifact-store";
+} from "@/lib/brain/research/mission-artifact-verification";
 
 function validResearch() {
   const inputTokens = 900;
