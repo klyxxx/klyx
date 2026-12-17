@@ -9,6 +9,16 @@ import {
 } from "@/lib/brain/research/mission-artifact-verification";
 
 const ARTIFACT_TYPE = "research.web_report";
+const VERIFIER_KEY = "klyx.web_source_provenance.v1";
+const VERIFIER_VERSION = 1;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
 export type PersistedKlyxMissionArtifact = {
   artifactId: string;
   verificationId: string;
