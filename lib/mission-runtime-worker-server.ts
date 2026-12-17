@@ -635,8 +635,17 @@ async function completeAlreadyExecutedAction(
       typeof authorization?.profileId === "string"
         ? authorization.profileId
         : "";
-    const researchContent = record(output?.research);
-    if (!researchContent) {
+    const artifactOutput = output;
+    const artifactSha256 =
+      typeof artifactOutput?.contentSha256 === "string"
+        ? artifactOutput.contentSha256
+        : "";
+    if (
+      artifactOutput?.artifactType !== "research.web_report" ||
+      !/^[0-9a-f]{64}$/.test(artifactSha256) ||
+      artifactOutput.artifactRef !==
+        "mission-artifact:" + action.id + ":" + artifactSha256
+    ) {
       throw new Error("KLYX_MISSION_WORKER_STORED_RESEARCH_ARTIFACT_INVALID");
     }
     await assertKlyxMissionResearchArtifactForAction({
@@ -644,7 +653,7 @@ async function completeAlreadyExecutedAction(
       profileId,
       workflowId: action.workflow_id,
       actionId: action.id,
-      expectedContentSha256: sha256(canonicalJson(researchContent)),
+      expectedContentSha256: artifactSha256,
     });
   }
 
@@ -726,29 +735,43 @@ async function processMissionCapabilityJob(input: {
         throw new Error("KLYX_MISSION_WORKER_HANDLER_UNSUPPORTED");
     }
 
-    const outputFingerprint = sha256(canonicalJson(output));
-    const resultRef = resultReference(action.id, outputFingerprint);
-    const storedResult = {
-      schemaVersion: 1,
-      capabilityId: action.action_type,
-      output,
-      verification: definition.verification,
-      resultFingerprint: outputFingerprint,
-      resultRef,
-      verifiedAt: new Date().toISOString(),
-    };
+    let resultRef: string;
 
     if (definition.durableWorkerKey === "research.web.search.v1") {
-      await persistKlyxMissionResearchArtifact({
+      const researchContent = record(output.research);
+      if (!researchContent) {
+        throw new Error("KLYX_MISSION_WORKER_RESEARCH_OUTPUT_INVALID");
+      }
+
+      const persisted = await persistKlyxMissionResearchArtifact({
         accountId: action.account_id,
         profileId: workflow.profile_id,
         workflowId: workflow.id,
         workflowVersion: Number(workflow.version),
         actionId: action.id,
-        output,
-        actionResult: storedResult,
+        researchContent,
       });
+      const storedResult = persisted.actionResult;
+      resultRef =
+        typeof storedResult.resultRef === "string"
+          ? storedResult.resultRef
+          : "";
+      if (!resultRef) {
+        throw new Error("KLYX_MISSION_WORKER_RESULT_REFERENCE_INVALID");
+      }
     } else {
+      const outputFingerprint = sha256(canonicalJson(output));
+      resultRef = resultReference(action.id, outputFingerprint);
+      const storedResult = {
+        schemaVersion: 1,
+        capabilityId: action.action_type,
+        output,
+        verification: definition.verification,
+        resultFingerprint: outputFingerprint,
+        resultRef,
+        verifiedAt: new Date().toISOString(),
+      };
+
       const { data: updated, error: updateError } = await supabaseAdmin
         .from("klyx_workflow_actions")
         .update({
