@@ -1,6 +1,6 @@
 # KLYX — MASTER STATE
 
-Mise à jour produit : 15 décembre 2026  
+Mise à jour de l'état du dépôt : 17 décembre 2026  
 Dépôt : https://github.com/klyxxx/klyx  
 Branche : `feat/unified-mission-platform-foundation`  
 PR : https://github.com/klyxxx/klyx/pull/1003 — ouverte, en brouillon, non fusionnée au dernier contrôle.
@@ -48,7 +48,7 @@ Ce retrait ne signifie pas la suppression immédiate du code, des tables, des pr
 
 La branche contient également la première tranche de missions personnelles déjà présente dans la PR #1003 : intent `personal_task`, mode workflow `personal`, persistance du workflow et garde de clôture exigeant une preuve serveur. Cette tranche n'est pas encore un moteur universel complet.
 
-Le registre typé des capacités est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`. Trois capacités sont désormais activées : `mission.workflow.create_or_resume`, `mission.workflow.find_latest_active` et `research.web.search`. La recherche web est une capacité serveur en lecture seule, avec worker durable versionné, confirmation explicite, source listée et reçu à empreinte SHA-256. Son activation réelle reste bloquée par défaut par les garde-fous de dépenses.
+Le registre typé des capacités est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`. Trois capacités sont activées : `mission.workflow.create_or_resume`, `mission.workflow.find_latest_active` et `research.web.search`. La recherche web est une capacité serveur en lecture seule, avec worker durable versionné, confirmation explicite par mission et un seul appel fournisseur facturable par job. Le rapport est maintenant enregistré comme artefact immuable, lié à l'action par une référence et une empreinte SHA-256. La migration, le flag de recherche, le contrôle de dépenses gardé et le scheduler restent fermés en production.
 
 ## 4. Fondations à conserver
 
@@ -77,13 +77,15 @@ Le registre de capacités est maintenant amorcé, mais ce n'est pas encore un ex
 - `klyx_workflow_actions` conserve l'action durable par étape. Le RPC `klyx_enqueue_mission_capability_job` persiste l'action puis appelle `klyx_enqueue_durable_job` dans la même transaction SQL.
 - `lib/mission-runtime-worker-server.ts` consomme le type `mission_capability_execution` via `ops_durable_jobs`, avec les leases, l'idempotence, les retries et la DLQ existants. Le worker revalide compte, profil, version du workflow, empreinte du plan et allowlist du handler.
 - Les workers durables autorisés sont `mission.workflow.find_latest_active.v1` et `research.web.search.v1`. Le second exige `confirmationGranted=true`, reprend uniquement l'objectif initial de la mission, valide compte/profil/version/empreinte, limite le job à une tentative et bloque les nouvelles tentatives après un résultat externe incertain.
-- `research.web.search` utilise `lib/brain/research/openai-web-search.ts`, l'API `/api/brain/mission-research` et le worker `lib/mission-runtime-worker-server.ts`. Les sources HTTP(S) renvoyées par le tool sont enregistrées avec l'heure de récupération ; le reçu vérifie leur intégrité, pas la véracité indépendante de chaque affirmation.
-- Le résultat de recherche reste dans le JSON du workflow action ; un stockage générique d'artefacts réutilisables et une vérification factuelle indépendante restent à construire.
-- Le code et la migration sont proposés dans cette PR uniquement. Le scheduler reste désactivé par défaut, le flag de recherche est absent par défaut et aucun secret Vault de worker n'est configuré. Aucune migration ni recherche externe n'a été exécutée en production.
+- `research.web.search` utilise `lib/brain/research/openai-web-search.ts`, l'API `/api/brain/mission-research` et le worker `lib/mission-runtime-worker-server.ts`. Le worker n'accepte que l'objectif initial stocké sur la mission, vérifie la confirmation utilisateur et ne réclame qu'un job par tick.
+- Le résultat long est stocké dans `klyx_mission_artifacts`, lié au compte, au profil, au workflow et à l'action. Le JSON d'action conserve uniquement `artifactRef`, `artifactType` et `contentSha256`. `klyx_mission_artifact_verifications` enregistre un reçu versionné ; les empreintes, les URL HTTP(S), les domaines, l'unicité des sources, les horodatages et le reçu de coût sont contrôlés côté serveur.
+- La rétention est bornée à 90 jours par `mission_standard_90d_v1`. `klyx_purge_expired_mission_artifacts` supprime les artefacts expirés par lots après journalisation ; ce RPC n'est pas encore planifié.
+- Le verdict `passed` signifie provenance et intégrité contrôlées. `factualAccuracy` reste explicitement `not_assessed` : aucune vérification indépendante de la vérité des affirmations n'est implémentée.
+- Le code et les migrations sont proposés dans cette PR uniquement. Les artefacts sont lisibles/écrits via le serveur seulement (accès navigateur révoqué). Le scheduler reste désactivé par défaut, le flag de recherche est absent par défaut et aucun secret Vault de worker n'est configuré. Aucune migration, recherche externe ou dépense fournisseur n'a été exécutée en production.
 - Les entitlements, quotas utilisateurs et un registre partagé de consommation/budget restent à construire. En mode gardé, le plafond fournisseur OpenAI doit être réellement configuré avant de confirmer `KLYX_PROVIDER_OPENAI_SPEND_CAP_CONFIRMED=1`.
 - Le contexte mémoire existant est encore partiellement orienté client/prestataire. Ne pas réutiliser `client-memory-context` pour les missions personnelles universelles sans une couche mémoire neutre, limitée aux préférences autorisées et activée explicitement.
 
-Le plan universel v1 et la mémoire universelle de profil sont intégrés aux missions personnelles. La capacité de recherche web en lecture seule est maintenant présente dans le code de la PR, mais elle reste désactivée en production tant que les garde-fous de dépenses, la migration et l'activation du scheduler ne sont pas validés.
+Le plan universel v1 et la mémoire universelle de profil sont intégrés aux missions personnelles. La recherche web en lecture seule est raccordée au worker durable et à une persistance d'artefacts v1. Elle reste désactivée en production tant que le contrôle durable des coûts, les budgets partagés, la migration et l'activation du scheduler ne sont pas validés.
 
 ### Contrat de plan de mission v1 — livré
 
@@ -169,10 +171,10 @@ Une seule identité, mémoire, source de données, mission, permission et autori
 
 ## 9. Prochaine séquence
 
-1. Terminer la certification du worker de recherche sur le HEAD exact et auditer la nouvelle migration SQL ; ne pas activer le scheduler en production dans cette PR.
-2. Ajouter un stockage générique d'artefacts réutilisables et une vérification indépendante des affirmations, en conservant la provenance des sources.
-3. Ajouter un suivi durable des coûts et des plafonds partagés, puis intégrer entitlements et quotas au compte principal ; le modèle 24 h reste une hypothèse non validée.
-4. Tester replay, idempotence, perte de réponse fournisseur, version fencing et escalade Human Ops pour les capacités externes.
+1. Terminer les certifications et l'audit SQL sur le HEAD exact de la PR ; garder migration, recherche externe et scheduler de production désactivés.
+2. Construire un registre durable des coûts fournisseur et une réservation atomique de budget au compte principal, partagé entre profils, avant tout appel facturable.
+3. Ajouter une vérification factuelle indépendante (pas seulement provenance/empreinte), avec un verdict `verified`, `partially_assessed` ou `inconclusive` et une escalade Human Ops lorsqu'une affirmation est contestée.
+4. Certifier perte de réponse fournisseur, replay, idempotence, fencing des leases et absence de double appel facturable ; planifier le purgeur d'artefacts uniquement après revue opérationnelle.
 5. Ajouter reprise/parité mobile ; préparer ensuite desktop. Ne pas réintroduire la recherche de prestataires marketplace.
 6. Réintégrer les outils historiques uniquement lorsqu'ils sont sélectionnés par le cerveau et autorisés.
 

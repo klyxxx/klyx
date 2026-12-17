@@ -90,9 +90,13 @@ The current personal-mission workflow remains a partial foundation. It persists 
 
 The new SQL RPC `klyx_enqueue_mission_capability_job` persists a server-authorized read-only action in `klyx_workflow_actions`, then calls the canonical `klyx_enqueue_durable_job` in the same SQL transaction. Queue payloads contain only the workflow-action reference. Account, profile, workflow version, plan step, fingerprint and idempotency key are bound in the action and queue scope.
 
-The first fixed worker is `mission.workflow.find_latest_active.v1` in `lib/mission-runtime-worker-server.ts`. It rechecks action/workflow/plan ownership and version, reads the latest active workflow, persists a fingerprinted `workflow_snapshot` result and acknowledges the job. At-least-once delivery, leases, retries and DLQ remain owned by `ops_durable_jobs`. No dynamic handler dispatch is allowed.
+Two fixed durable workers are now implemented in `lib/mission-runtime-worker-server.ts`: `mission.workflow.find_latest_active.v1` and `research.web.search.v1`. The latter accepts only the objective stored on the authenticated mission, requires an explicit per-mission confirmation, performs one bounded OpenAI Responses `web_search` call and uses a single durable-job attempt. Queue leases, fencing and DLQ remain owned by `ops_durable_jobs`.
 
-The internal route is POST-only and bearer-hash authenticated. Its separate `ops_mission_runtime_scheduler` uses a Vault-only raw token and is disabled by default. The migration is proposed in this PR only; it has not been applied to production. This slice does not execute external research, provider search, document creation, publication or payments, and it does not close missions.
+The research result is persisted as a separate `klyx_mission_artifacts` row, scoped to principal account, profile, workflow and workflow action. The action stores a compact artifact reference and fingerprint rather than duplicating the report. An atomic SECURITY DEFINER RPC persists the artifact, its immutable provenance receipt and the completed action together. Canonical JSON and SHA-256 are checked on write and read; browser access is revoked. Artifacts expire under the fixed `mission_standard_90d_v1` policy. A bounded purge RPC exists but is not scheduled.
+
+The verifier `klyx.web_source_provenance.v1` checks source URL schemes/hosts, credentials, domain matching, uniqueness, retrieval timestamps, payload integrity and the OpenAI usage/cost receipt. Its verdict `passed` means provenance/integrity checks passed; `factualAccuracy` is `not_assessed`. Independent factual verification is not implemented. The status route reloads the artifact using account/profile/workflow/action predicates and verifies both the artifact fingerprint and receipt before returning it.
+
+The internal worker route is POST-only and bearer-hash authenticated. Its `ops_mission_runtime_scheduler` uses a Vault-only raw token and remains disabled by default. The migration is proposed in this PR only; it has not been applied to production. No external research, paid provider call or deployment has been run in production.
 
 ### Conversation integration — implemented
 
@@ -139,7 +143,7 @@ Web research is read-only and requires an explicit per-mission confirmation. Its
 
 The capability is still operationally disabled by default. It requires the dedicated research flag plus the existing guarded OpenAI spend policy, including a real provider-side hard spend cap. The migration does not enable the mission scheduler; the scheduler row remains disabled by default and no Vault token is configured. No production migration, worker activation or external research call has been performed.
 
-Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. The source receipt proves provenance and result integrity, not independent factual correctness. Generic artifact storage, independent verification, shared durable provider spend accounting and entitlement/quota enforcement remain future work. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
+Planned entries have no handler. Unknown IDs, planned entries and missing principal-account/profile identity fail closed. The workflow repository continues to enforce data ownership. Research artifacts and provenance receipts are implemented for the v1 web-research result only. Independent factual verification, durable shared provider-cost accounting, principal-account budget reservation and entitlement/quota enforcement remain future work. The 24-hour tool-access commercial idea remains unpriced and unvalidated.
 
 ## 6. Execution pipeline
 
@@ -218,8 +222,9 @@ UX direction:
 - [x] Bind workflow create/resume and active-workflow lookup through fixed handlers.
 - [x] Define and validate a structured ordered mission plan with typed capability inputs and dependencies.
 - [x] Connect the first read-only capability action to `ops_durable_jobs` through the atomic workflow-action enqueue RPC and fixed server worker.
-- [ ] Extend the durable dispatcher to additional capabilities only after each has a typed worker, permissions, cost controls and verification.
-- [ ] Add generic artifact storage and independent verification receipts.
+- [x] Add a fixed read-only web-research worker with explicit confirmation and a single durable attempt.
+- [x] Persist web-research content separately with account/profile access control, fingerprints, a 90-day expiry policy and a versioned provenance receipt.
+- [ ] Add independent factual verification and a durable shared cost/budget reservation before allowing paid research.
 - [ ] Test idempotency, replay, stale worker fencing, account isolation, retries and human review.
 
 ### D. Economic control plane

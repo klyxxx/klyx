@@ -59,18 +59,17 @@ Trois capacités sont activées dans le registre :
 - `mission.workflow.find_latest_active`
 - `research.web.search`
 
-`research.web.search` est une capacité serveur en lecture seule, avec handler fixe, worker durable versionné, API authentifiée, confirmation explicite par mission et reçu à empreinte SHA-256. Le worker appelle une seule fois OpenAI Responses `web_search`, reprend uniquement l'objectif initial de la mission et limite chaque job à une tentative pour éviter les recherches facturables en double après un résultat réseau incertain. La route de statut vérifie l'empreinte du reçu avant de restituer les sources. La capacité reste bloquée par défaut : flag de recherche absent, contrôle des dépenses externes en mode zéro et scheduler de mission désactivé. Les preuves vérifient l'intégrité de la liste de sources, pas la vérité indépendante de chaque affirmation. Les artefacts réutilisables, la vérification factuelle indépendante, le suivi durable des coûts, les budgets partagés et les entitlements ne sont pas livrés. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés et non dispatchables.
+`research.web.search` est une capacité serveur en lecture seule, avec handler fixe, worker durable versionné, API authentifiée, confirmation explicite par mission et reçu à empreinte SHA-256. Le worker appelle une seule fois OpenAI Responses `web_search`, reprend uniquement l'objectif initial de la mission et limite chaque job à une tentative pour éviter les recherches facturables en double après un résultat réseau incertain. La route de statut vérifie l'empreinte du reçu avant de restituer les sources. La capacité reste bloquée par défaut : flag de recherche absent, contrôle des dépenses externes en mode zéro et scheduler de mission désactivé. Les rapports web sont maintenant persistés dans `klyx_mission_artifacts`, avec empreinte SHA-256, portée compte/profil, reçu immuable de provenance et expiration à 90 jours. `klyx_purge_expired_mission_artifacts` existe mais n'est pas planifié. Le reçu `passed` vérifie uniquement provenance/intégrité ; `factualAccuracy` reste `not_assessed`. Le registre durable des coûts, les budgets partagés et l'exactitude factuelle indépendante ne sont pas livrés. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés et non dispatchables.
 
 Le contexte mémoire du moteur personnel n'est pas encore universalisé. `client-memory-context` reste lié aux données historiques client/service. Utiliser une couche séparée, neutre, par profil et activée explicitement avant tout raccordement.
 
 ## Prochaine séquence
 
-1. Vérifier le HEAD actuel de la PR #1003 et exiger la CI complète verte sur ce SHA exact ; le dernier HEAD vérifié avant cette mise à jour documentaire est `b211bef0be5765e8a56fa1f52b9e146c29b88bcf`.
-2. Garder la recherche désactivée par défaut. Auditer la migration `20261216153000_klyx_web_research_worker.sql` et certifier le dispatcher en environnement isolé sans appel OpenAI réel. Aucun déploiement, migration de production, activation du scheduler ou dépense externe dans cette tranche.
-3. Ajouter un stockage générique d'artefacts réutilisables avec contrôles d'accès, empreintes, rétention et vérification factuelle indépendante des sources/citations.
-4. Ajouter un suivi durable des coûts et des plafonds partagés ; entitlements et quotas au compte principal après mesure des coûts réels.
-5. Certifier perte de réponse, absence de retry facturable, replay, idempotence, version fencing et escalade Human Ops.
-6. Assurer la reprise web/mobile, puis concevoir desktop.
+1. Vérifier le HEAD actuel de la PR #1003 et exiger toutes les certifications requises vertes sur ce SHA exact ; auditer les migrations de recherche et d'artefacts en CI isolée. Aucun déploiement, aucune migration de production, aucun scheduler activé et aucun appel fournisseur réel.
+2. Construire le registre durable de consommation fournisseur, avec réservation atomique de budget au compte principal partagé par profils, réconciliation des coûts réels et plafonds serveur non contournables.
+3. Ajouter une vérification factuelle indépendante des affirmations et citations ; préserver `not_assessed` tant que cette preuve n'existe pas. Ajouter une escalade Human Ops pour résultats contradictoires ou incertains.
+4. Certifier perte de réponse, absence de retry facturable, replay, idempotence, fencing des leases, isolation compte/profil et purge/rétention des artefacts.
+5. Assurer la reprise web/mobile, puis concevoir desktop.
 
 Ne construis pas la recherche de prestataires comme prochaine fonctionnalité isolée.
 

@@ -1,65 +1,48 @@
 # KLYX — Mission capability dispatcher
 
-## Scope of this tranche
+## Scope
 
-This tranche establishes the first durable execution path for universal mission plans. It reuses the existing workflow records, action records and PostgreSQL durable-job queue. It does not add a second workflow engine, mission table or job queue.
+The dispatcher reuses the existing workflow records, action records and PostgreSQL `ops_durable_jobs` queue. It does not create another mission table, job queue or workflow authority.
 
-## Plan persistence
+## Durable worker allowlist
 
-- \`validateKlyxMissionPlan\` normalizes and validates a bounded v1 plan.
-- \`canonicalizeKlyxMissionPlan\` supplies stable JSON for its SHA-256 fingerprint.
-- \`klyx_persist_universal_mission_plan\` moves the personal workflow from \`comprehension\` to \`plan\` and stores the plan in \`klyx_workflow_steps.metadata\`.
-- The append-only workflow event stores the fingerprint and step count, not a second copy of user content.
-- The RPC binds the operation to the authenticated account, profile and expected workflow version.
+Two fixed, read-only workers are enabled:
 
-## Action persistence and enqueue
+- `mission.workflow.find_latest_active.v1` — reads the latest active workflow within the authenticated principal-account/profile and conversation scope.
+- `research.web.search.v1` — performs one bounded OpenAI Responses `web_search` call for the objective already persisted on the personal mission.
 
-\`klyx_enqueue_mission_capability_job\` is one SQL transaction:
+Research requires a fresh explicit confirmation for the exact mission plan step. The server verifies the account, profile, workflow version, plan fingerprint, source binding and `klyx_workflow_confirmations` row. The enqueue RPC persists the action, confirmation and durable job in the same SQL transaction. A research job has one attempt only: an ambiguous provider outcome must not trigger a second paid search.
 
-1. Locks and validates the personal workflow and expected version.
-2. Loads the persisted plan-step record and checks the selected step/capability.
-3. Creates or reuses the unique \`klyx_workflow_actions\` record with server authorization context.
-4. Calls \`klyx_enqueue_durable_job\` with the action ID as the only job payload reference.
+Unknown capabilities, planned capabilities, wrong profile/account scope, missing confirmations and unsupported dependencies fail closed. Handler selection is a fixed server-side switch; model output never supplies an import path or executable code.
 
-The action and queue use the same stable idempotency key. A conflicting replay fails closed. The queue retains its existing at-least-once semantics, lease fencing, capped retries, operation audit and DLQ.
+## Research artifact persistence
 
-## Current worker allowlist
+`research.web.search` stores its report in `public.klyx_mission_artifacts`, not in the workflow-action JSON. Each row is scoped to the principal account, profile, workflow and action, with a canonical JSON representation, SHA-256 fingerprint, schema version and fixed `mission_standard_90d_v1` expiry policy.
 
-Only one durable worker is active:
+`public.klyx_mission_artifact_verifications` stores an immutable, versioned verifier receipt. `klyx_persist_mission_artifact_and_complete_action` atomically persists the artifact, receipt, audit event and compact workflow-action result reference. The action result contains `artifactRef`, `artifactType` and `contentSha256`; it does not duplicate the research report.
 
-- \`mission.workflow.find_latest_active.v1\` — read-only lookup of the latest active workflow for the same principal account/profile and conversation context.
+The v1 verifier `klyx.web_source_provenance.v1` checks HTTP(S) source URLs, rejects credentials and local hosts, checks domain/URL consistency, duplicate sources, retrieval timestamps, token usage, the single web-search call and the cost receipt. Reads verify canonical content, SHA-256 and the stored receipt with account/profile/workflow/action predicates.
 
-It requires no external permission scope or confirmation. The worker revalidates the action, workflow ownership/version, stored plan fingerprint and exact capability registration. It persists a SHA-256-fingerprinted \`workflow_snapshot\` result receipt before acknowledging the durable job.
+Important: `verdict=passed` means source provenance and content integrity checks passed. `factualAccuracy=not_assessed` remains explicit. The verifier does not establish that each cited page independently supports every statement in the generated summary.
 
-All other capabilities remain non-dispatchable, including web research, provider search, comparison, document creation, publication, payment and workflow creation. No dynamic imports, model-supplied handler names or arbitrary execution are permitted.
+Expired artifacts are hidden from reads after `expires_at`. The bounded service-role RPC `klyx_purge_expired_mission_artifacts` appends an immutable workflow event and deletes expired content in batches. The purge RPC is not scheduled yet.
 
 ## Worker scheduling and activation
 
-- Internal endpoint: \`POST /api/ops/mission-runtime-tick\`.
-- Authentication: bearer token whose SHA-256 hash is stored in \`ops_mission_runtime_scheduler\`.
-- The raw \`klyx_mission_scheduler_token\` belongs only in Supabase Vault.
-- Supabase cron invokes the endpoint once per minute only when the scheduler row is explicitly enabled and the Vault secret exists.
-- The migration inserts the scheduler with \`enabled=false\`.
+- Internal endpoint: `POST /api/ops/mission-runtime-tick`.
+- Authentication: bearer token whose SHA-256 hash is stored in `ops_mission_runtime_scheduler`.
+- Raw `klyx_mission_scheduler_token` belongs only in Supabase Vault.
+- Supabase cron invokes the endpoint only when the scheduler row is explicitly enabled and the Vault secret exists.
+- The migration creates the scheduler with `enabled=false`.
 
-The migration is part of this PR only. It has not been applied to production, no Vault token has been created, and no production job is running from this tranche.
+The research feature flag is absent by default and the external-cost governor defaults to zero mode. The OpenAI provider spend cap, durable shared usage ledger, migration review and scheduler activation must be completed before any paid research is enabled. No production migration, worker activation or provider request has been performed in this tranche.
 
-## Conversation integration
+## Remaining boundaries
 
-The personal-task conversation route now:
+- No durable principal-account cost ledger or shared budget reservation exists yet.
+- No independent factual verifier exists; provenance and checksums are not factual proof.
+- Artifact purge has an explicit RPC but no schedule or production activation.
+- Entitlements, quotas, budget reservations and Human Operations escalation for disputed research are not yet integrated.
+- The worker does not transition missions to completion; proof-gated workflow completion remains authoritative.
 
-1. Resolves the authenticated account/profile workflow before asking the existing cost-gated LLM provider for a structured proposal.
-2. Reads the original objective from the account/profile-scoped workflow context (falling back to recent conversation history only when absent), then replaces the model's objective with that authoritative value.
-3. Validates the closed proposal envelope and the v1 mission plan on the server.
-4. Persists a ready plan only at the comprehension workflow step, using the existing plan-step record and fingerprint.
-5. Reloads and verifies an existing plan on subsequent turns rather than silently creating a competing plan.
-6. Returns a safe projection to AssistantThread, with unimplemented capabilities marked « À intégrer ».
-
-This path never enqueues mission_capability_execution and never invokes the worker. If the external LLM provider is disabled or its structured response fails validation, KLYX does not persist a plan. The conversation remains a proposal/clarification surface, not an execution authority.
-
-## Known boundaries
-
-- Plan persistence and one read-only durable worker are implemented; the full generic executor is not.
-- Entitlements, quotas, budget reservations and provider-cost metering are not yet enforced for future paid/external capabilities.
-- Generic external artifacts and independent web-source verification are not yet implemented.
-- This worker does not transition a mission to execution or closure. Personal mission closure continues to require the existing proof-gated completion RPC.
-- Do not enable the scheduler before the migration, exact deployment, Vault token setup, observability and worker certification are reviewed.
+Do not enable `KLYX_RESEARCH_WEB_SEARCH_ENABLED`, guarded external spend or the mission scheduler until the exact release SHA is certified, the migration is reviewed, hard provider-side spend limits and durable account-level cost controls are active, and explicit release authorization is given.
