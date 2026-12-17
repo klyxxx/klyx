@@ -1,123 +1,112 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "project": "KLYX",
-  "updatedAt": "2026-12-14T17:26:00+01:00",
+  "productCharter": {
+    "path": "docs/KLYX_PRODUCT_CHARTER.md",
+    "authority": "normative product direction; architecture and master state must remain consistent with it"
+  },
+  "updatedAt": "2026-12-17",
   "repository": {
     "github": "klyxxx/klyx",
-    "localPath": "C:\\Users\\fenjo\\Documents\\klyx",
+    "localPath": "C:\\\\Users\\\\fenjo\\\\Documents\\\\klyx",
     "defaultBranch": "main",
     "workingBranch": "feat/unified-mission-platform-foundation",
     "pullRequest": 1003,
     "pullRequestUrl": "https://github.com/klyxxx/klyx/pull/1003",
     "pullRequestState": "open-draft",
-    "headSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
+    "headShaBeforeDocumentationCommit": "76013b3d2c286d65212e792faa1610e63e65083a",
     "merged": false
   },
   "product": {
-    "vision": "Conversational AI assistant that understands, plans, orchestrates, executes authorized daily-life tasks and verifies results.",
-    "launchMarket": "Belgium",
-    "expansionApproach": "Progressive, validated market by market",
-    "requiredPlatforms": ["web", "mobile", "desktop"],
+    "vision": "Universal AI assistant that understands, plans, selects typed capabilities, executes authorized tasks and verifies results.",
+    "identity": "assistant-first; not marketplace-first",
+    "legacyMarketplace": "retired from primary UX; legacy service domains and data preserved as secondary capabilities",
+    "accountModel": {
+      "principalAccountOwnsBilling": true,
+      "profilesShareEntitlements": true,
+      "signupRoleSelection": "removed",
+      "temporaryAuthMetadata": "account_type=client is kept only for legacy schema compatibility; never use it as business authorization"
+    },
     "commercialModel": {
       "freeAccess": "planned",
-      "perToolAccessHours": 24,
+      "perCapabilityAccessHours": 24,
       "optionalSubscription": "planned",
-      "status": "not yet implemented or commercially validated"
-    }
+      "ownership": "principal account across all profiles",
+      "status": "not implemented or commercially validated"
+    },
+    "requiredPlatforms": [
+      "web",
+      "mobile",
+      "desktop"
+    ]
   },
   "platforms": {
     "web": {
       "stack": "Next.js",
-      "state": "existing web application and PWA",
-      "personalMissionUi": "implemented in PR 1003 for web chat"
+      "state": "existing application; public landing and signup are assistant-first"
     },
     "mobile": {
-      "stack": "Expo 57 / React Native 0.86",
-      "state": "existing native client",
-      "personalMissionUi": "mission dossier/status parity not yet implemented"
+      "stack": "Expo / React Native",
+      "state": "existing client; mission continuity parity pending"
     },
     "desktop": {
-      "stack": "to be selected after shared contracts stabilize",
-      "state": "native Windows/macOS application not yet present"
+      "stack": "not selected",
+      "state": "native Windows/macOS client not yet present"
     }
   },
+  "preservedAuthorities": [
+    "Supabase Auth, principal accounts and profiles",
+    "conversation and consent-aware memory/preferences",
+    "klyx_workflows, klyx_workflow_steps, klyx_workflow_events",
+    "ops_durable_jobs",
+    "ops_events, Human Operations and incident engine",
+    "canonical KLYX ledger and Stripe",
+    "Next.js web and Expo mobile clients"
+  ],
   "implementation": {
-    "architectureRule": "Extend existing systems; do not rebuild or duplicate identity, memory, workflow queue, ledger, or backend.",
-    "existingAuthorities": [
-      "Supabase Auth and profiles",
-      "klyx_workflows / klyx_workflow_steps / klyx_workflow_events",
-      "ops_durable_jobs",
-      "ops_events and Human Operations",
-      "existing Stripe and canonical ledger",
-      "existing Next.js web and Expo mobile clients"
-    ],
-    "personalMission": {
-      "status": "partially implemented in open PR 1003",
-      "intent": "personal_task",
-      "workflowMode": "personal",
-      "webWorkflowStatus": "visible in conversation UI",
-      "productionMigrationApplied": false,
-      "providerSearchHandler": "not implemented",
-      "resultArtifactPersistence": "not implemented",
-      "mobileMissionUi": "not implemented",
-      "verifiedCompletionGate": "server-only typed receipt required; generic transition cannot close a personal workflow"
-    },
-    "remaining": [
-      "Fix latest KLYX UX / Visual Certification failure",
-      "Implement first typed non-sensitive durable-job handler",
-      "Persist and verify result artifacts",
-      "Implement mobile mission dossier and resume behavior",
-      "Implement tool registry, 24-hour entitlement, quotas and optional subscription",
-      "Build native desktop client",
-      "Run user validation and measure per-mission costs"
-    ]
+    "publicLanding": "assistant-first",
+    "publicSessionActions": "generic signup; no client/provider role query",
+    "signup": "universal account without visible marketplace role selector",
+    "legacyAuthMetadata": "account_type=client retained temporarily for schema compatibility only",
+    "personalMission": "partial implementation in PR 1003; generic orchestrator still incomplete",
+    "genericCapabilityRegistry": "Three capabilities are enabled in lib/brain/capabilities/registry.ts: mission.workflow.create_or_resume, mission.workflow.find_latest_active and research.web.search. Research is read-only and has a fixed OpenAI Responses web_search handler, research:read scope, explicit per-mission confirmation and source_evidence verification. Source opening, comparison, document creation, publication and payment remain planned and fail closed.",
+    "genericMissionPlanContract": "Implemented in lib/brain/orchestrator/mission-plan.ts with bounded v1 schema, typed source/target references and canonical SHA-256 fingerprint input. Persisted in the existing klyx_workflow_steps authority by klyx_persist_universal_mission_plan; no second mission table.",
+    "genericDurableCapabilityHandler": "Two fixed durable workers are implemented through the existing ops_durable_jobs queue: mission.workflow.find_latest_active.v1 (read-only workflow lookup) and research.web.search.v1 (one read-only OpenAI Responses web_search call). Research requires authenticated principal account/profile identity, the persisted mission objective and plan fingerprint, an explicit klyx_workflow_confirmations approval, one durable attempt only, and a server-generated SHA-256 result receipt. No arbitrary handler dispatch or second queue exists.",
+    "artifactPersistenceAndVerification": "Research reports are persisted in the new klyx_mission_artifacts table, scoped by principal account, profile, workflow and workflow action. klyx_workflow_actions stores only a compact artifactRef/type/SHA-256 pointer. The atomic klyx_persist_mission_artifact_and_complete_action RPC persists the artifact, immutable provenance receipt, workflow event and completed action together. Canonical JSON, source URL scheme/host, no credentials/local hosts, domain matching, uniqueness, retrieval time, OpenAI token usage and the one-call cost receipt are checked on write and read. Artifacts carry the fixed mission_standard_90d_v1 expiry. klyx_purge_expired_mission_artifacts is a bounded service-role RPC but is not scheduled. verdict=passed means provenance/integrity passed only; factualAccuracy=not_assessed. Independent factual verification is not implemented.",
+    "mobileMissionParity": "pending",
+    "desktopClient": "pending",
+    "productionMigrationsApplied": false,
+    "workflowCapabilityBinding": "Implemented in lib/brain/orchestrator/assistant-workflow.ts; binds server-authenticated principal account/profile identity to the two fixed workflow repository handlers.",
+    "universalMemory": "Consent-aware per-profile memory is implemented using the existing user_preferences row and user_memory_events journal. The allowlist is limited to five bounded preferences. API PATCH/DELETE uses klyx_set_universal_profile_memory with atomic update/revocation audit. Personal-mission memory reads and field-only use audit are now combined in klyx_load_universal_profile_memory_for_use, which locks profile and preference rows in the same order as the mutation RPC, validates current consent, writes only field names, and returns memory values only on successful consent. The client sends them to the LLM only when the user explicitly asks to reuse preferences and the provider is enabled. Migration remains PR-only.",
+    "activeProductLanguage": "fr-only",
+    "translationFiles": "Preserved in repository; EN/NL/DE excluded from active runtime and Settings until final localization.",
+    "missionWorkerScheduler": "POST /api/ops/mission-runtime-tick consumes the existing ops_durable_jobs queue and claims one job per tick. ops_mission_runtime_scheduler remains disabled by default; raw klyx_mission_scheduler_token belongs only in Supabase Vault. KLYX_RESEARCH_WEB_SEARCH_ENABLED is absent by default and KLYX_EXTERNAL_COST_MODE defaults to zero. The web research and artifact migrations are PR-only; no production migration, scheduler activation, external search or deployment has occurred.",
+    "missionPlanPersistence": "Versioned plan stored on the existing klyx_workflow_steps plan record; execution action stored in klyx_workflow_actions. No additional mission plan table.",
+    "personalMissionConversationPlan": "Integrated in app/api/brain/converse/route.ts. The authenticated workflow is resolved first; its original missionObjective is read from the workflow context using account/profile predicates, with recent conversation history only as fallback. A cost-gated structured LLM proposal is parsed against the v1 capability registry, its objective is replaced by the authoritative stored objective, and a valid ready plan is persisted through the existing klyx_workflow_steps RPC only at comprehension. Later turns reload and fingerprint-check the saved plan. AssistantThread displays planned vs integrated capability status. Conversation never enqueues a job or invokes the worker; disabled/invalid LLM output persists no plan.",
+    "webResearchCapability": "Implemented in PR #1003 as a fixed read-only worker. It requires explicit per-mission confirmation, uses the authoritative stored mission objective, makes one bounded provider call with one durable attempt, and persists the report as a separate immutable profile-scoped artifact with a content fingerprint and provenance receipt. The workflow action stores only the artifact reference/fingerprint. Source URL and cost provenance are checked, but factual accuracy remains not_assessed. Feature flag, provider spend controls and scheduler remain disabled by default. No actual provider call has been made in production."
   },
-  "ci": {
-    "verifiedHeadSha": "2b400a90202698a8978b9e90594f4f17ce57b2d0",
-    "workflowRunId": 49329478185,
-    "workflowRunUrl": "https://github.com/klyxxx/klyx/actions/runs/49329478185",
-    "overallState": "failure",
-    "playwrightBrowserVerification": "success",
-    "unitIntegrationTests": "success",
-    "typescript": "success",
-    "productionBuild": "success",
-    "uxVisualCertification": "failure",
-    "otherCertifications": {
-      "security": "success",
-      "goldenPath": "success",
-      "completeEngine": "success",
-      "performance": "success",
-      "providerStorageGolden": "success",
-      "autonomousOffline": "success",
-      "tolgeeCatalog": "success"
-    },
-    "stripeTestSpecializedRuns": "skipped by workflow conditions",
-    "stripeLivePaymentExecuted": false,
-    "failureDiagnosis": "Read the UX visual certification artifact; exact failing assertions not yet established."
-  },
-  "costs": {
-    "zeroCostConstructionRequired": false,
-    "paidServicesAllowed": true,
-    "paidServicesPolicy": "Explicitly approved, budgeted, capped and measured; never enable spending or recurring plans silently.",
-    "zeroMode": "Retained for deterministic tests that must not call external providers.",
-    "guardedMode": "Intended for approved paid providers with quotas, budgets and telemetry."
+  "branchHistory": {
+    "publicEntryCommit": "82543b1fae4dc3276b6b38a57b584162d40304b4",
+    "providerSearchVerticalCommit": "637043e7a82d921bfe2ae4358fc5ddb8bdb209f8",
+    "providerSearchMergeCommit": "933cc0d16d9aac2f0497c57848512a1902488cae",
+    "providerSearchRevertCommit": "b05fcc412b7f5f638e797a8fd1de1e50e0734603",
+    "publicHomeJsxFixCommit": "ec27e3188c162e982b7365a24d9b5abd6034f062",
+    "signupUniversalCommit": "2cd975f16e1d627545543ff14057ebd4e8186db6",
+    "capabilityRegistryCommit": "43bfa08c4c9163cace12fe033d7a0758930269f6",
+    "workflowCapabilityBindingCommit": "2f7f7915bac9513064f255bcd336079e5cb532dc",
+    "capabilityRegistryTestsCommit": "7cc3792380620024b8eb34ce821a1ca9bb860d83",
+    "principalBillingCopyCommit": "757ebd4803ce69f5e242add4ed667d145a8fc5d0"
   },
   "safety": {
     "llmIsBusinessAuthority": false,
     "arbitraryPromptToActionDispatch": false,
-    "automaticExecutionAllowedForSensitiveActions": false,
-    "explicitConfirmationRequired": [
-      "market publication",
-      "final provider selection",
-      "booking",
-      "payment",
-      "refund or financially sensitive cancellation",
-      "other sensitive or legally engaging external actions"
-    ],
-    "verifiedEvidenceRequiredForCompletion": true,
-    "neverExposeSecrets": true,
-    "productionMigrationsRequireExplicitApproval": true,
-    "productionDeploymentsRequireExplicitApproval": true
+    "automaticSensitiveExecutionAllowed": false,
+    "verifiedEvidenceRequiredForMissionCompletion": true,
+    "stripeLiveRequiresExplicitApproval": true,
+    "noUnapprovedRecurringSpend": true,
+    "legacyDataDeletionRequiresConsumerAudit": true,
+    "productionMigrationsRequireValidatedReleaseGate": true,
+    "productionDeploymentsRequireValidatedReleaseGate": true
   },
   "verificationCommands": [
     "npm.cmd test",
@@ -127,8 +116,36 @@
   ],
   "nextAction": {
     "priority": 1,
-    "task": "Inspect the KLYX UX / Visual Certification artifact from run 49329478185, identify the exact failing assertions and fix only those on feat/unified-mission-platform-foundation.",
-    "doNotStartNewFeatureBefore": "Latest PR head has fully green required CI."
+    "task": "Verify all required GitHub Actions on the exact current PR #1003 HEAD and review the new artifact migration in isolated CI; keep the PR open/draft until all required checks are green on that exact SHA.",
+    "followingTask": "Implement durable OpenAI usage accounting and an atomic principal-account budget reservation shared by all profiles, then add independent factual verification and Human Ops escalation before enabling paid research.",
+    "doNot": [
+      "Do not build personal_provider_search as the next feature.",
+      "Do not dispatch arbitrary handler names or executable code from model output.",
+      "Do not treat planned capabilities as executable before handlers, permissions, cost controls and verification exist.",
+      "Do not enable KLYX_RESEARCH_WEB_SEARCH_ENABLED, guarded external spend or the mission scheduler without a reviewed provider spend ceiling, durable principal-account cost reservations, migration review and explicit release authorization.",
+      "Do not make an OpenAI web-search call in production as part of CI or certification.",
+      "Do not claim independent factual verification: the v1 artifact verifier proves provenance/integrity only and factualAccuracy remains not_assessed.",
+      "Do not schedule artifact purge until deletion, retention, backup and restore behavior has been reviewed.",
+      "Do not delete legacy data or migrations before a full consumer audit.",
+      "Do not apply a production migration or deployment until the exact candidate HEAD is CI-green, migration review and backup/rollback are complete, and post-deployment checks are ready.",
+      "Do not activate Stripe LIVE or unapproved paid providers."
+    ]
   },
-  "secretsIncluded": false
+  "secretsIncluded": false,
+  "localization": {
+    "activeProductLocales": [
+      "fr"
+    ],
+    "deferredLocales": [
+      "en",
+      "nl",
+      "de"
+    ],
+    "translatedResourcesPreserved": true,
+    "runtimeTolgeeCatalogs": [
+      "fr"
+    ],
+    "languageSelection": "French-only during core construction; legacy saved locale preferences clamp to fr.",
+    "deferredUntil": "Final localization and language QA after mission execution, memory and cross-device continuity are stable."
+  }
 }

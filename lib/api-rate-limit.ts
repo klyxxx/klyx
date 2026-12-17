@@ -27,6 +27,11 @@ export const API_RATE_LIMIT_POLICIES = {
     limit: 12,
     windowSeconds: 60,
   },
+  memoryManage: {
+    action: "memory_manage",
+    limit: 20,
+    windowSeconds: 60,
+  },
   requestAnalysis: {
     action: "request_analysis",
     limit: 30,
@@ -40,6 +45,16 @@ export const API_RATE_LIMIT_POLICIES = {
   brainRespond: {
     action: "brain_respond",
     limit: 20,
+    windowSeconds: 60,
+  },
+  missionResearchExecute: {
+    action: "mission_research_execute",
+    limit: 6,
+    windowSeconds: 60,
+  },
+  missionResearchStatus: {
+    action: "mission_research_status",
+    limit: 45,
     windowSeconds: 60,
   },
   quoteCreate: {

@@ -1,90 +1,85 @@
-# KLYX — PROMPT DE REPRISE POUR UNE NOUVELLE CONVERSATION
+# KLYX — PROMPT DE REPRISE
 
-Tu reprends le dépôt existant KLYX. Tu n'es pas chargé de recommencer le projet ni de proposer une nouvelle architecture sans preuve.
+Tu reprends le dépôt existant KLYX et le fais évoluer vers l'assistant universel. Ne reconstruis pas les fondations existantes sans audit.
 
-## Lecture obligatoire avant toute action
+## Sources à lire et preuves à rafraîchir
 
-Lis intégralement, dans cet ordre :
 1. `AGENTS.md`
-2. `docs/KLYX_MASTER_STATE.md`
-3. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md`
-4. `docs/KLYX_CONTINUITY_STATE.json`
+2. `docs/KLYX_PRODUCT_CHARTER.md` — source of truth for what KLYX must become
+3. `docs/KLYX_MASTER_STATE.md` — verified implementation state
+4. `docs/architecture/KLYX_UNIFIED_MISSION_PLATFORM.md`
+5. `docs/KLYX_CONTINUITY_STATE.json`
 
-Vérifie ensuite sur GitHub l'état actuel de la PR #1003, son HEAD exact et ses contrôles CI. Le master state est un instantané daté ; si la branche ou la CI a changé, utilise les preuves les plus récentes puis mets à jour l'archive.
+Vérifie le HEAD réel de la branche, l'état de la PR #1003 et la CI sur ce SHA. Les documents sont des instantanés.
 
-## État de reprise au 14 décembre 2026
+## Vision non négociable
 
-- Dépôt : `klyxxx/klyx`
-- Branche active : `feat/unified-mission-platform-foundation`
-- PR : https://github.com/klyxxx/klyx/pull/1003
-- HEAD alors vérifié : `2b400a90202698a8978b9e90594f4f17ce57b2d0`
-- La PR ajoute la première tranche persistée des missions personnelles sur le workflow Supabase existant.
-- Le workflow Playwright navigateur principal réussit, mais la certification visuelle UX échoue dans le run https://github.com/klyxxx/klyx/actions/runs/49329478185.
-- Les migrations de la PR ne sont pas appliquées en production.
+La charte `docs/KLYX_PRODUCT_CHARTER.md` est la référence produit complète. En cas d'arbitrage fonctionnel, s'y conformer ou proposer une révision explicite ; ne pas laisser une fonctionnalité historique modifier la direction du produit.
 
-## Première tâche — obligatoire
+KLYX est un assistant IA qui accomplit les tâches quotidiennes :
+- comprend le but et les contraintes ;
+- demande les précisions manquantes ;
+- construit un plan ;
+- choisit des capacités/outils typés ;
+- demande les autorisations ;
+- exécute les étapes autorisées ;
+- vérifie les résultats ;
+- conserve les preuves et permet de reprendre les missions.
 
-1. Récupère le rapport/artifact du job « KLYX UX / Visual Certification » dans le run indiqué.
-2. Identifie les assertions exactes en échec. Ne déduis pas la cause à partir du seul statut rouge.
-3. Corrige seulement ce problème sur la branche de la PR.
-4. Lance les tests adaptés et vérifie que tous les contrôles requis passent sur le dernier HEAD.
-5. Mets à jour `docs/KLYX_MASTER_STATE.md` et `docs/KLYX_CONTINUITY_STATE.json` avec le nouveau SHA, le résultat et la prochaine tâche.
+Le marketplace, les profils client/prestataire, la recherche de prestataires et les réservations ne sont plus l'identité du produit. Ces flux deviennent des capacités secondaires appelées par le cerveau lorsque le besoin l'exige.
 
-Ne commence pas un autre chantier avant que cette correction soit comprise et validée.
+## Modèle de compte et économique
 
-## Règles d'architecture et de produit
+- Un compte principal peut contenir plusieurs profils.
+- Les achats, les quotas et les abonnements appartiennent au compte principal et s'appliquent selon les droits de ses profils.
+- Accès gratuit, achat ponctuel d'une capacité pour 24 heures et abonnement facultatif sont des hypothèses à construire et tester.
+- Ne pas fixer les prix avant mesure des coûts.
+- Pas d'abonnement automatique ni de dépense non autorisée.
 
-- KLYX est un assistant IA conversationnel pour accomplir des tâches quotidiennes : comprendre, planifier, choisir des outils, demander les autorisations, exécuter et vérifier.
-- Les services, profils client/prestataire, réservations et paiements existants restent ; ils ne sont pas à supprimer.
-- Web Next.js, mobile Expo/React Native et desktop natif sont les trois surfaces exigées.
-- Le desktop natif n'est pas encore présent.
-- Étends les systèmes existants : pas de deuxième queue, ledger, identité, mémoire ou backend.
-- Une mission n'est pas une réservation. Les autorités métier existantes conservent leurs données.
-- Une réponse IA ou une transition d'état ne constitue pas une preuve de réussite.
-- Le handler `personal_provider_search` et la persistance d'artefacts de résultats restent à construire.
+## Architecture à réutiliser
 
-## Budget et autorisations
+Réutilise Supabase Auth, comptes/profils, mémoire avec consentement, conversation, workflows, `ops_durable_jobs`, audit/Human Operations, ledger, Stripe et les clients Next.js/Expo existants. Ne crée pas une deuxième queue, mémoire, identité, ledger ou backend.
 
-Le développement à 0 € n'est plus une obligation. Des services payants peuvent être utilisés lorsqu'ils sont justifiés, autorisés, plafonnés et mesurés. Ne déclenche jamais silencieusement un abonnement, une augmentation de plan, une dépense API ou un dépassement de budget. Ne suppose pas qu'un fournisseur payant est activé.
+Le LLM n'est pas une autorité métier. Chaque capacité doit avoir un contrat typé, un handler serveur enregistré, des permissions, un budget, une idempotence et une preuve attendue. Aucune action sensible sans confirmation explicite.
 
-Aucune migration Supabase de production, aucun déploiement production, aucun paiement LIVE et aucune opération financière réelle sans autorisation explicite.
+## Migration de l'ancien produit
 
-## Sécurité
+- Ne réintroduis pas le choix client/prestataire dans les nouvelles inscriptions.
+- Ne réintroduis pas le marketplace dans l'accueil ou la navigation primaire.
+- Préserve données, profils historiques et flux financiers tant que leurs consommateurs n'ont pas été audités.
+- N'efface aucune table et n'applique aucune migration en production sans autorisation explicite.
+- La valeur Auth technique `account_type: "client"` est temporairement conservée pour compatibilité du schéma ; elle ne doit pas déterminer les capacités métier.
 
-- LLM = compréhension et proposition, pas autorité métier.
-- Handlers typés et allowlistés ; jamais d'exécution arbitraire depuis un prompt.
-- Vérifier compte, profil, permissions, quotas, budget et propriété des données côté serveur.
-- Maintenir idempotence, leases/fencing, audit, retries et reprise.
-- Confirmation explicite avant publication sur le marché, sélection finale d'un prestataire, réservation, paiement, remboursement ou action sensible/engageante.
-- Réservation et paiement sont deux confirmations distinctes.
-- Aucune clôture de mission sans preuve vérifiée.
-- Ne jamais lire, afficher, demander ou committer les valeurs de `.env.local`, clés API, mots de passe ou tokens.
+## État du registre de capacités
 
-## Méthode de développement
+Le registre `lib/brain/capabilities/registry.ts` existe et est utilisé par `lib/brain/orchestrator/assistant-workflow.ts`.
 
-- Une évolution à la fois ; vérifier le code existant avant de modifier.
-- Travailler sur la branche active, sauf justification explicite.
-- Fournir les fichiers complets ou un patch PowerShell autonome, chemins exacts et commandes.
-- Ne pas avancer si le contrôle courant échoue.
-- Ne pas lancer `git reset --hard`, de réinitialisation Supabase liée ou de migration production improvisée.
-- Ne pas prétendre qu'un test local a été exécuté si seule la CI distante a été consultée.
-- Réponses directes, compactes, sans redemander les informations déjà présentes.
-- Quand l'utilisateur dit « GO », poursuivre le prochain travail sûr et utile ; cela n'autorise pas une dépense, migration de production ou action financière sensible.
+Trois capacités sont activées dans le registre :
+- `mission.workflow.create_or_resume`
+- `mission.workflow.find_latest_active`
+- `research.web.search`
 
-## Commandes de vérification Windows
+`research.web.search` est une capacité serveur en lecture seule, avec handler fixe, worker durable versionné, API authentifiée, confirmation explicite par mission et reçu à empreinte SHA-256. Le worker appelle une seule fois OpenAI Responses `web_search`, reprend uniquement l'objectif initial de la mission et limite chaque job à une tentative pour éviter les recherches facturables en double après un résultat réseau incertain. La route de statut vérifie l'empreinte du reçu avant de restituer les sources. La capacité reste bloquée par défaut : flag de recherche absent, contrôle des dépenses externes en mode zéro et scheduler de mission désactivé. Les rapports web sont maintenant persistés dans `klyx_mission_artifacts`, avec empreinte SHA-256, portée compte/profil, reçu immuable de provenance et expiration à 90 jours. `klyx_purge_expired_mission_artifacts` existe mais n'est pas planifié. Le reçu `passed` vérifie uniquement provenance/intégrité ; `factualAccuracy` reste `not_assessed`. Le registre durable des coûts, les budgets partagés et l'exactitude factuelle indépendante ne sont pas livrés. Ouverture de sources, comparaison, documents, publication et paiement restent planifiés et non dispatchables.
+
+Le contexte mémoire du moteur personnel n'est pas encore universalisé. `client-memory-context` reste lié aux données historiques client/service. Utiliser une couche séparée, neutre, par profil et activée explicitement avant tout raccordement.
+
+## Prochaine séquence
+
+1. Vérifier le HEAD actuel de la PR #1003 et exiger toutes les certifications requises vertes sur ce SHA exact ; auditer les migrations de recherche et d'artefacts en CI isolée. Aucun déploiement, aucune migration de production, aucun scheduler activé et aucun appel fournisseur réel.
+2. Construire le registre durable de consommation fournisseur, avec réservation atomique de budget au compte principal partagé par profils, réconciliation des coûts réels et plafonds serveur non contournables.
+3. Ajouter une vérification factuelle indépendante des affirmations et citations ; préserver `not_assessed` tant que cette preuve n'existe pas. Ajouter une escalade Human Ops pour résultats contradictoires ou incertains.
+4. Certifier perte de réponse, absence de retry facturable, replay, idempotence, fencing des leases, isolation compte/profil et purge/rétention des artefacts.
+5. Assurer la reprise web/mobile, puis concevoir desktop.
+
+Ne construis pas la recherche de prestataires comme prochaine fonctionnalité isolée.
+
+## Commandes de validation Windows
 
 ```powershell
 npm.cmd test
 npx.cmd tsc --noEmit --pretty false
 npm.cmd run build
-```
-
-Si le mobile est modifié :
-
-```powershell
 npm --prefix mobile run typecheck
 ```
 
-Pour une évolution pertinente, ajoute les tests E2E, sécurité, migrations isolées et certifications spécialisées.
-
-**Commence par le rapport UX visuel en échec. Ne repars pas de l'étape 13.61 et ne réimpose pas le budget zéro.**
+Ne prétends jamais qu'un test local a été exécuté si seule la CI distante a été consultée. Une évolution à la fois ; réponses compactes et directes.

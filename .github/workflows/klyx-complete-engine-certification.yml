@@ -20,6 +20,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/unified-mission-platform-foundation
     paths:
       - ".github/workflows/klyx-complete-engine-certification.yml"
       - "scripts/klyx-complete-*.mjs"

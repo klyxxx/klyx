@@ -2,6 +2,7 @@ export type AssistantIntent =
   | "service_need"
   | "income_search"
   | "mission_management"
+  | "personal_task"
   | "information"
   | "clarification";
 
@@ -70,6 +71,23 @@ const MANAGEMENT_SIGNALS: readonly Signal[] = [
   { pattern: /\bmeine(?:n|r)? (?:auftrag|buchung|termin)|meinen termin\b/i, weight: 5 },
 ];
 
+const PERSONAL_TASK_SIGNALS: readonly Signal[] = [
+  { pattern: /\bcompare(?:r)?\s+(?:les?\s+)?(?:prix|offres|options|mod[eè]les|produits|ordinateurs?|t[ée]l[ée]phones?)\b/i, weight: 7 },
+  { pattern: /\btrouve(?:r)?\s+le\s+meilleur\s+(?:prix|produit|ordinateur|t[ée]l[ée]phone|offre)\b/i, weight: 6 },
+  { pattern: /\b(?:pr[ée]parer|remplir|r[ée]diger|r[ée]pondre|r[ée]sili(?:er|ation)|contester)\s+(?:un|une|mon|ma|mes|ce|cette|la|le)\s+(?:courrier|lettre|formulaire|demande|contrat|abonnement|dossier|document)\b/i, weight: 7 },
+  { pattern: /\b(?:organiser|planifier)\s+(?:mon|ma|mes|un|une|le|la)\s+(?:semaine|journ[ée]e|d[ée]m[ée]nagement|voyage|projet|budget|[ée]v[ée]nement)\b/i, weight: 7 },
+  { pattern: /\b(?:aide|aidez)[- ]moi\s+[àa]\s+(?:comparer|choisir|pr[ée]parer|organiser|planifier|remplir|r[ée]diger)\b/i, weight: 6 },
+  { pattern: /\bcompare\s+(?:the\s+)?(?:prices|offers|options|models|products|laptops|phones)\b/i, weight: 7 },
+  { pattern: /\b(?:prepare|complete|fill out|write|reply to|cancel)\s+(?:a|an|my|the)\s+(?:letter|form|application|contract|subscription|document|request)\b/i, weight: 7 },
+  { pattern: /\b(?:organize|organise|plan)\s+(?:my|our|a|the)\s+(?:week|day|move|trip|project|budget|event)\b/i, weight: 7 },
+  { pattern: /\bvergelijk\s+(?:de\s+)?(?:prijzen|aanbiedingen|opties|modellen|producten)\b/i, weight: 7 },
+  { pattern: /\b(?:voorbereiden|invullen|schrijven|opzeggen)\s+(?:mijn|een|het|de)\s+(?:brief|formulier|aanvraag|contract|abonnement|document)\b/i, weight: 7 },
+  { pattern: /\b(?:organiseren|plannen)\s+(?:mijn|onze|een|de|het)\s+(?:week|dag|verhuizing|reis|project|budget|evenement)\b/i, weight: 7 },
+  { pattern: /\bvergleiche\s+(?:die\s+)?(?:preise|angebote|optionen|modelle|produkte)\b/i, weight: 7 },
+  { pattern: /\b(?:vorbereiten|ausfüllen|schreiben|kündigen)\s+(?:meinen|meine|einen|eine|das|den|die)\s+(?:brief|formular|antrag|vertrag|abonnement|dokument)\b/i, weight: 7 },
+  { pattern: /\b(?:organisieren|planen)\s+(?:meine|unseren|einen|eine|die|den)\s+(?:woche|tag|umzug|reise|projekt|budget|veranstaltung)\b/i, weight: 7 },
+];
+
 const INFORMATION_SIGNALS: readonly Signal[] = [
   { pattern: /^\s*(?:une?|de l['’]?)?\s*(?:question|information|info)\s*$/i, weight: 7 },
   { pattern: /^\s*(?:a\s+)?(?:question|information)\s*$/i, weight: 7 },
@@ -94,18 +112,18 @@ function score(value: string, signals: readonly Signal[]): number {
 
 function question(locale: string | null | undefined): string {
   if (locale === "en") {
-    return "Do you want KLYX to find a service for you, find paid work, or manage an existing mission?";
+    return "Do you want KLYX to find a service, find paid work, organize a personal task, or answer a question?";
   }
 
   if (locale === "nl") {
-    return "Wil je dat KLYX een dienst voor je vindt, betaalde opdrachten zoekt of een bestaande opdracht beheert?";
+    return "Wil je dat KLYX een dienst vindt, betaald werk zoekt, een persoonlijke taak organiseert of een vraag beantwoordt?";
   }
 
   if (locale === "de") {
-    return "Soll KLYX einen Service für dich finden, bezahlte Aufträge suchen oder einen bestehenden Auftrag verwalten?";
+    return "Soll KLYX einen Service finden, bezahlte Aufträge suchen, eine persönliche Aufgabe organisieren oder eine Frage beantworten?";
   }
 
-  return "Tu veux que KLYX trouve un service, cherche des missions rémunérées ou gère une mission existante ?";
+  return "Tu veux que KLYX trouve un service, cherche des missions rémunérées, organise une tâche personnelle ou réponde à une question ?";
 }
 
 function confidenceFor(top: number, second: number): AssistantIntentRoute["confidence"] {
@@ -119,6 +137,7 @@ function hasExplicitNewDirection(scores: AssistantIntentRoute["scores"]): boolea
     scores.service_need >= 4 ||
     scores.income_search >= 4 ||
     scores.mission_management >= 4 ||
+    scores.personal_task >= 4 ||
     scores.information >= 4
   );
 }
@@ -132,6 +151,7 @@ export function routeAssistantIntent(
     service_need: score(message, SERVICE_SIGNALS),
     income_search: score(message, INCOME_SIGNALS),
     mission_management: score(message, MANAGEMENT_SIGNALS),
+    personal_task: score(message, PERSONAL_TASK_SIGNALS),
     information: score(message, INFORMATION_SIGNALS),
   };
 

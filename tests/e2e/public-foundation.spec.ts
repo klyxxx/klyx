@@ -21,14 +21,14 @@ test.describe(
             "heading",
             {
               name:
-                "Que dois-je organiser pour vous ?",
+                "Que veux-tu accomplir aujourd’hui ?",
             }
           )
         ).toBeVisible();
 
         await expect(
           page.getByText(
-            "KLYX organise les services du quotidien à ta place.",
+            "KLYX transforme tes demandes en missions organisées.",
             {
               exact: true,
             }
@@ -37,7 +37,7 @@ test.describe(
 
         await expect(
           page.getByText(
-            "Baby-sitting",
+            "Comparer un achat",
             {
               exact: true,
             }
@@ -46,7 +46,7 @@ test.describe(
 
         await expect(
           page.getByText(
-            "Ménage",
+            "Préparer un document",
             {
               exact: true,
             }
@@ -55,7 +55,7 @@ test.describe(
 
         await expect(
           page.getByText(
-            "Déménagement",
+            "Organiser un projet",
             {
               exact: true,
             }
@@ -64,7 +64,7 @@ test.describe(
 
         await expect(
           page.getByText(
-            "Bricolage",
+            "Coordonner un service",
             {
               exact: true,
             }
@@ -115,7 +115,7 @@ test.describe(
     );
 
     test(
-      "provider signup keeps provider intent",
+      "signup stays universal when legacy provider query is present",
       async ({ page }) => {
         await page.goto(
           "/signup?type=provider"
@@ -133,7 +133,16 @@ test.describe(
 
         await expect(
           page.getByText(
-            "Je rejoins KLYX comme prestataire",
+            "Un compte universel",
+            {
+              exact: true,
+            }
+          )
+        ).toBeVisible();
+
+        await expect(
+          page.getByText(
+            "KLYX sélectionne les outils adaptés à tes objectifs. Tu peux évoluer entre différents domaines sans changer de compte.",
             {
               exact: true,
             }
@@ -145,10 +154,19 @@ test.describe(
             "button",
             {
               name:
-                "Créer mon espace prestataire",
+                "Créer mon compte KLYX",
             }
           )
         ).toBeVisible();
+
+        await expect(
+          page.getByText(
+            "Je rejoins KLYX comme prestataire",
+            {
+              exact: true,
+            }
+          )
+        ).toHaveCount(0);
       }
     );
 

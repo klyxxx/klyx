@@ -25,10 +25,23 @@ export const EARN_WORKFLOW_STEPS = [
   "settlement",
 ] as const;
 
-export type WorkflowMode = "request" | "earn";
+export const PERSONAL_WORKFLOW_STEPS = [
+  "intention",
+  "comprehension",
+  "plan",
+  "execution",
+  "verification",
+  "closure",
+] as const;
+
+export type WorkflowMode = "request" | "earn" | "personal";
 export type RequestWorkflowStep = (typeof REQUEST_WORKFLOW_STEPS)[number];
 export type EarnWorkflowStep = (typeof EARN_WORKFLOW_STEPS)[number];
-export type WorkflowStep = RequestWorkflowStep | EarnWorkflowStep;
+export type PersonalWorkflowStep = (typeof PERSONAL_WORKFLOW_STEPS)[number];
+export type WorkflowStep =
+  | RequestWorkflowStep
+  | EarnWorkflowStep
+  | PersonalWorkflowStep;
 
 export type WorkflowStatus =
   | "active"
@@ -64,17 +77,37 @@ const EARN_TRANSITIONS: Record<EarnWorkflowStep, readonly EarnWorkflowStep[]> = 
   settlement: [],
 };
 
+const PERSONAL_TRANSITIONS: Record<
+  PersonalWorkflowStep,
+  readonly PersonalWorkflowStep[]
+> = {
+  intention: ["comprehension"],
+  comprehension: ["plan", "intention"],
+  plan: ["execution", "comprehension"],
+  execution: ["verification", "plan"],
+  // Closure is intentionally not an ordinary transition. The server-only
+  // completion RPC requires a verified durable-job receipt.
+  verification: ["execution"],
+  closure: [],
+};
+
 export function initialWorkflowStep(mode: WorkflowMode): WorkflowStep {
-  return mode === "request" ? "intention" : "skill";
+  return mode === "earn" ? "skill" : "intention";
 }
 
 export function isWorkflowStepForMode(
   mode: WorkflowMode,
   step: string
 ): step is WorkflowStep {
-  return mode === "request"
-    ? (REQUEST_WORKFLOW_STEPS as readonly string[]).includes(step)
-    : (EARN_WORKFLOW_STEPS as readonly string[]).includes(step);
+  if (mode === "request") {
+    return (REQUEST_WORKFLOW_STEPS as readonly string[]).includes(step);
+  }
+
+  if (mode === "earn") {
+    return (EARN_WORKFLOW_STEPS as readonly string[]).includes(step);
+  }
+
+  return (PERSONAL_WORKFLOW_STEPS as readonly string[]).includes(step);
 }
 
 export function allowedNextWorkflowSteps(
@@ -83,9 +116,15 @@ export function allowedNextWorkflowSteps(
 ): readonly WorkflowStep[] {
   if (!isWorkflowStepForMode(mode, step)) return [];
 
-  return mode === "request"
-    ? REQUEST_TRANSITIONS[step as RequestWorkflowStep]
-    : EARN_TRANSITIONS[step as EarnWorkflowStep];
+  if (mode === "request") {
+    return REQUEST_TRANSITIONS[step as RequestWorkflowStep];
+  }
+
+  if (mode === "earn") {
+    return EARN_TRANSITIONS[step as EarnWorkflowStep];
+  }
+
+  return PERSONAL_TRANSITIONS[step as PersonalWorkflowStep];
 }
 
 export function assertWorkflowTransition(params: {

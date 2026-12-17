@@ -31,14 +31,14 @@ async function expectLogin(page: Page) {
   ).toBeVisible();
 }
 
-async function expectProviderSignup(page: Page) {
+async function expectUniversalSignup(page: Page) {
   await expect(
     page.getByRole("heading", {
       name: "Commencer avec KLYX",
     })
   ).toBeVisible();
   await expect(
-    page.getByText("Je rejoins KLYX comme prestataire", {
+    page.getByText("Un compte universel", {
       exact: true,
     })
   ).toBeVisible();
@@ -61,7 +61,7 @@ test.describe("KLYX public visual evidence", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", {
-        name: "Que dois-je organiser pour vous ?",
+        name: "Que veux-tu accomplir aujourd’hui ?",
       })
     ).toBeVisible();
     await attachPublicScreenshot(page, testInfo, "public-home-desktop");
@@ -71,8 +71,8 @@ test.describe("KLYX public visual evidence", () => {
     await attachPublicScreenshot(page, testInfo, "public-login-desktop");
 
     await page.goto("/signup?type=provider", { waitUntil: "domcontentloaded" });
-    await expectProviderSignup(page);
-    await attachPublicScreenshot(page, testInfo, "provider-signup-desktop");
+    await expectUniversalSignup(page);
+    await attachPublicScreenshot(page, testInfo, "universal-signup-desktop");
 
     await page.goto("/reset-password", { waitUntil: "domcontentloaded" });
     await expectResetPassword(page);
@@ -83,7 +83,7 @@ test.describe("KLYX public visual evidence", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", {
-        name: "Que dois-je organiser pour vous ?",
+        name: "Que veux-tu accomplir aujourd’hui ?",
       })
     ).toBeVisible();
     await attachPublicScreenshot(page, testInfo, "public-home-mobile");
@@ -93,8 +93,8 @@ test.describe("KLYX public visual evidence", () => {
     await attachPublicScreenshot(page, testInfo, "public-login-mobile");
 
     await page.goto("/signup?type=provider", { waitUntil: "domcontentloaded" });
-    await expectProviderSignup(page);
-    await attachPublicScreenshot(page, testInfo, "provider-signup-mobile");
+    await expectUniversalSignup(page);
+    await attachPublicScreenshot(page, testInfo, "universal-signup-mobile");
 
     await page.goto("/reset-password", { waitUntil: "domcontentloaded" });
     await expectResetPassword(page);

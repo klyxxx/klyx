@@ -70,8 +70,13 @@ describe(
         expect(
           ai
         ).toContain(
-          "text: fallbackReply(message)"
+          "fallbackReply("
         );
+
+        expect(ai).toContain(
+          "deterministicKlyxReply(message) ??"
+        );
+        expect(ai).toContain("hasConversationHistory");
       }
     );
 

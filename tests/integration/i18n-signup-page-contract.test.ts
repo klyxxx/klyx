@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 function read(relativePath: string) {
@@ -10,7 +9,7 @@ function read(relativePath: string) {
 const signupPage = read("app/signup/page.tsx");
 const signupI18n = read("lib/klyx-signup-page-i18n.ts");
 
-describe("KLYX signup page-i18n integration", () => {
+describe("KLYX universal signup page-i18n integration", () => {
   it("wires signup copy and validation feedback to the active locale", () => {
     expect(signupPage).toContain('from "@/app/components/KlyxLocaleProvider"');
     expect(signupPage).toContain('from "@/lib/klyx-signup-page-i18n"');
@@ -20,24 +19,26 @@ describe("KLYX signup page-i18n integration", () => {
     expect(signupPage).toContain('t("captchaRequired")');
     expect(signupPage).toContain('t("captchaFailed")');
     expect(signupPage).toContain('t("accountCreated")');
+    expect(signupPage).toContain('t("createAccount")');
   });
 
   it("keeps signup page coverage explicit and fail-closed", () => {
-    expect(signupI18n).toContain(
-      'KLYX_SIGNUP_PAGE_TRANSLATED_LOCALES = ["fr", "en", "nl", "de", "es"]'
-    );
+    expect(signupI18n).toContain('KLYX_SIGNUP_PAGE_TRANSLATED_LOCALES = ["fr", "en", "nl", "de", "es"]');
     expect(signupI18n).toContain('es: {');
     expect(signupI18n).toContain('startTitle: "Empieza con KLYX"');
     expect(signupI18n).toContain(': "fr"');
     expect(signupI18n).toContain("hasKlyxSignupPageTranslation");
   });
 
-  it("preserves role, onboarding and captcha boundaries", () => {
-    expect(signupPage).toContain("KLYX_SIGNUP_ROLE_CONTINUITY_14_02");
-    expect(signupPage).toContain("KLYX_SIGNUP_NEXT_STEP_14_02");
-    expect(signupPage).toMatch(/account_type:\s*accountType/);
-    expect(signupPage).toMatch(/router\.replace\(\s*"\/onboarding"\s*\)/);
-    expect(signupPage).toContain('`${window.location.origin}/onboarding`');
+  it("creates one universal account and preserves onboarding and captcha boundaries", () => {
+    expect(signupPage).toContain("KLYX_SIGNUP_UNIVERSAL_14_02");
+    expect(signupPage).not.toContain("KLYX_SIGNUP_ROLE_CONTINUITY_14_02");
+    expect(signupPage).not.toContain('params.get("type")');
+    expect(signupPage).toContain('account_type: "client"');
+    expect(signupPage).toContain("Legacy schema compatibility only");
+    expect(signupPage).toContain("/onboarding");
     expect(signupPage).toContain('action="signup"');
+    expect(signupPage).not.toContain("Créer mon espace prestataire");
+    expect(signupPage).not.toContain("Créer mon compte client");
   });
 });

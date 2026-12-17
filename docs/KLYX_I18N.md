@@ -90,18 +90,18 @@ KLYX has a translated global-shell foundation for **56 registered locales**. Reg
 - `is` — Íslenska
 - `ga` — Gaeilge
 
-## Selectable application locales
+## Active application language — construction phase
 
-A locale is selectable in Settings only when the critical product page bundles are translated end-to-end. The current selectable set is:
+KLYX is temporarily released in **French only** while the universal mission engine, memory and cross-device continuity are being completed.
 
-- `fr` — Français
-- `en` — English
-- `nl` — Nederlands
-- `de` — Deutsch
+- `fr` — Français: active application language.
+- `en`, `nl`, `de`: translated resources already exist, but are hidden from Settings and clamped to French in SSR and the client.
+- The other registered language packs remain stored for future rollout.
+- No additional translation or language-promotion work belongs to the current construction critical path.
 
-The other 52 registered locales stay in the translation engine while their page families are completed. They must not be exposed as full application languages and silently fall back to French. `KLYX_REGISTERED_LANGUAGE_OPTIONS` owns the 56 registered packs; `KLYX_LANGUAGE_OPTIONS` contains only end-to-end selectable locales.
+This is a release switch, not deletion of translation work. Existing reviewed catalogs and page dictionaries are preserved so localization can be re-enabled in the final polish phase. `KLYX_FULLY_TRANSLATED_LOCALES` describes translated-resource coverage; `KLYX_PRODUCT_RELEASE_LOCALES` controls what users can select now; `KLYX_LANGUAGE_OPTIONS` follows the product release allowlist.
 
-The user preference reuses the existing `klyx_language` browser-storage key. The locale provider mirrors the current locale into the non-secret `klyx_locale` cookie so the server-rendered shell can reuse the same preference without inventing a second setting. Saved or browser locales that are registered but not yet end-to-end complete are clamped to a selectable locale instead of producing mixed-language screens.
+The user preference keeps the existing `klyx_language` browser-storage key and the non-secret `klyx_locale` cookie. Old saved preferences for English, Dutch or German are normalized to French, preventing mixed-language screens.
 
 ## What this foundation does
 
@@ -116,7 +116,7 @@ The user preference reuses the existing `klyx_language` browser-storage key. The
 - translates the global skip link and authenticated client/provider/admin navigation shell for registered locale packs;
 - lets navigation search match translated labels while retaining the existing French keywords;
 - keeps route paths, service slugs, database enums and transaction identifiers language-neutral;
-- provides reviewed root metadata for the current FR/EN/NL/DE product-translation coverage;
+- provides reviewed source metadata for translated FR/EN/NL/DE resources; only French is currently released;
 - keeps the universal service selector chrome localized for FR/EN/NL/DE;
 - tests selectable-locale integrity so an incomplete page locale cannot silently ship as a full app language.
 
@@ -124,7 +124,7 @@ The user preference reuses the existing `klyx_language` browser-storage key. The
 
 This tranche is **not** full-site internationalization. Significant page-level coverage is still incomplete outside FR/EN/NL/DE and deliberately migrated surfaces. Most page-level copy in the remaining 52 registered locales still requires deliberate translation and review. E-mails, notification content stored by backend workflows, country-specific legal/compliance content and some product screens also require deliberate translation and review.
 
-FR/EN/NL/DE currently have the deepest reviewed page-level coverage and are the only end-to-end selectable application locales. The other registered locales retain a translated global shell/navigation foundation so work already completed is not discarded.
+FR/EN/NL/DE have translated page-level resources, but the active application release is intentionally French-only. The other translated catalogs and registered shell/navigation packs remain preserved for the final localization phase.
 
 Do not mark KLYX “fully internationalized” merely because the shell, SSR locale or selected page families change language. A locale is not considered full-product ready until the relevant client, provider, legal and transactional surfaces have been translated and reviewed.
 

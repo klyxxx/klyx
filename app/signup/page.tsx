@@ -9,7 +9,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BriefcaseBusiness,
   Check,
   Eye,
   EyeOff,
@@ -30,10 +29,6 @@ import {
 } from "@/lib/klyx-signup-page-i18n";
 import { createClient } from "@/lib/supabase/client";
 
-type AccountType =
-  | "client"
-  | "provider";
-
 export default function SignupPage() {
   const router = useRouter();
   const { locale } = useKlyxLocale();
@@ -50,14 +45,6 @@ export default function SignupPage() {
     useState("");
   const [password, setPassword] =
     useState("");
-
-  const [
-    accountType,
-    setAccountType,
-  ] =
-    useState<AccountType>(
-      "client"
-    );
 
   const [
     showPassword,
@@ -82,27 +69,6 @@ export default function SignupPage() {
     setCheckingSession,
   ] =
     useState(true);
-
-  useEffect(() => {
-    const params =
-      new URLSearchParams(
-        window.location.search
-      );
-
-    const requestedType =
-      params.get("type");
-
-    if (
-      requestedType ===
-        "provider" ||
-      requestedType ===
-        "client"
-    ) {
-      setAccountType(
-        requestedType
-      );
-    }
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -201,8 +167,7 @@ export default function SignupPage() {
             data: {
               full_name:
                 normalizedName,
-              account_type:
-                accountType,
+              account_type: "client", // Legacy schema compatibility only; capabilities are not determined by this value.
             },
             captchaToken:
               AUTH_TURNSTILE_ENABLED
@@ -252,7 +217,7 @@ export default function SignupPage() {
     return (
       <main className="dark grid min-h-screen place-items-center bg-background dark:bg-zinc-950 text-foreground dark:text-white">
         <div
-          className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-violet-500"
+          className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-blue-500"
           aria-label={t("checkingSession")}
         />
       </main>
@@ -266,7 +231,7 @@ export default function SignupPage() {
 
         <div className="mt-10 grid overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.035] shadow-2xl lg:grid-cols-[0.85fr_1.15fr]">
           <section className="relative hidden overflow-hidden p-10 lg:block">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(124,58,237,0.42),transparent_38%),linear-gradient(155deg,rgba(255,255,255,0.04),transparent)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(37,99,235,0.28),transparent_38%),linear-gradient(155deg,rgba(255,255,255,0.04),transparent)]" />
 
             <div className="relative flex h-full flex-col justify-between">
               <div>
@@ -286,7 +251,7 @@ export default function SignupPage() {
               <div className="space-y-4 text-sm text-white/65">
                 {[
                   t("benefitFree"),
-                  t("benefitRoles"),
+                  t("benefitProfiles"),
                   t("benefitSecure"),
                 ].map(
                   (item) => (
@@ -294,7 +259,7 @@ export default function SignupPage() {
                       key={item}
                       className="flex items-center gap-3"
                     >
-                      <span className="grid h-8 w-8 place-items-center rounded-full bg-violet-500/15 text-violet-300">
+                      <span className="grid h-8 w-8 place-items-center rounded-full bg-blue-500/15 text-blue-300">
                         <Check
                           size={16}
                         />
@@ -314,7 +279,7 @@ export default function SignupPage() {
                 {t("createSpace")}
               </p>
 
-              <span className="rounded-full border border-violet-300/15 bg-violet-300/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-violet-200">
+              <span className="rounded-full border border-blue-300/15 bg-blue-300/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-blue-200">
                 {t("beta")}
               </span>
             </div>
@@ -327,115 +292,19 @@ export default function SignupPage() {
               {t("startSubtitle")}
             </p>
 
-            <div className="mt-8 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  setAccountType(
-                    "client"
-                  )
-                }
-                className={`rounded-2xl border p-4 text-left transition ${
-                  accountType ===
-                  "client"
-                    ? "border-violet-500 bg-violet-500/12 ring-4 ring-violet-500/8"
-                    : "border-white/10 bg-white/[0.035] hover:bg-white/[0.06]"
-                }`}
-              >
-                <UserRound
-                  size={22}
-                  className={
-                    accountType ===
-                    "client"
-                      ? "text-violet-400"
-                      : "text-white/45"
-                  }
-                />
-
-                <p className="mt-3 font-bold">
-                  {t("client")}
+            {/* KLYX_SIGNUP_UNIVERSAL_14_02: KLYX accounts are not marketplace roles. */}
+            <div className="mt-8 flex items-start gap-3 rounded-2xl border border-blue-500/20 bg-blue-500/[0.07] p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-500/15 text-blue-300">
+                <UserRound size={19} />
+              </span>
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-300">
+                  {t("universalAccount")}
                 </p>
-
-                <p className="mt-1 text-xs text-white/45">
-                  {t("clientSubtitle")}
+                <p className="mt-1 text-sm leading-6 text-white/65">
+                  {t("universalAccountDescription")}
                 </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setAccountType(
-                    "provider"
-                  )
-                }
-                className={`rounded-2xl border p-4 text-left transition ${
-                  accountType ===
-                  "provider"
-                    ? "border-violet-500 bg-violet-500/12 ring-4 ring-violet-500/8"
-                    : "border-white/10 bg-white/[0.035] hover:bg-white/[0.06]"
-                }`}
-              >
-                <BriefcaseBusiness
-                  size={22}
-                  className={
-                    accountType ===
-                    "provider"
-                      ? "text-violet-400"
-                      : "text-white/45"
-                  }
-                />
-
-                <p className="mt-3 font-bold">
-                  {t("provider")}
-                </p>
-
-                <p className="mt-1 text-xs text-white/45">
-                  {t("providerSubtitle")}
-                </p>
-              </button>
-            </div>
-
-            {/* KLYX_SIGNUP_ROLE_CONTINUITY_14_02 */}
-            <div className="mt-5 rounded-2xl border border-violet-500/20 bg-violet-500/[0.07] p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500/15 text-violet-300">
-                  {accountType === "provider" ? (
-                    <BriefcaseBusiness size={19} />
-                  ) : (
-                    <UserRound size={19} />
-                  )}
-                </span>
-
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-300">
-                    {t("selectedProfile")}
-                  </p>
-
-                  <p className="mt-1 font-black">
-                    {accountType === "provider"
-                      ? t("joinAsProvider")
-                      : t("joinAsClient")}
-                  </p>
-
-                  <p className="mt-2 text-sm leading-6 text-white/50">
-                    {accountType === "provider"
-                      ? t("providerNext")
-                      : t("clientNext")}
-                  </p>
-                </div>
               </div>
-            </div>
-
-            {/* KLYX_SIGNUP_NEXT_STEP_14_02 */}
-            <div className="mt-3 flex items-start gap-3 rounded-2xl border border-white/8 bg-white/[0.025] p-4">
-              <Check
-                size={17}
-                className="mt-0.5 shrink-0 text-emerald-400"
-              />
-
-              <p className="text-sm leading-6 text-white/45">
-                {t("profileContinuity")}
-              </p>
             </div>
 
             <form
@@ -460,7 +329,7 @@ export default function SignupPage() {
                       event.target.value
                     )
                   }
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-4 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-4 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   placeholder={t("namePlaceholder")}
                   autoComplete="name"
                 />
@@ -482,7 +351,7 @@ export default function SignupPage() {
                       event.target.value
                     )
                   }
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-4 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-4 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   placeholder={t("emailPlaceholder")}
                   autoComplete="email"
                 />
@@ -508,7 +377,7 @@ export default function SignupPage() {
                       event.target.value
                     )
                   }
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-12 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-12 pr-12 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   placeholder={t("passwordPlaceholder")}
                   autoComplete="new-password"
                 />
@@ -565,12 +434,7 @@ export default function SignupPage() {
                 disabled={loading}
                 className="klyx-button w-full !min-h-14"
               >
-                {loading
-                  ? t("creating")
-                  : accountType ===
-                      "provider"
-                    ? t("createProvider")
-                    : t("createClient")}
+                {loading ? t("creating") : t("createAccount")}
               </button>
             </form>
 
@@ -578,7 +442,7 @@ export default function SignupPage() {
               {t("alreadyRegistered")}{" "}
               <Link
                 href="/login"
-                className="font-bold text-foreground dark:text-white hover:text-violet-300"
+                className="font-bold text-foreground dark:text-white hover:text-blue-300"
               >
                 {t("signIn")}
               </Link>

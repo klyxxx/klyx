@@ -1,5 +1,5 @@
 import {
-  KLYX_FULLY_TRANSLATED_LOCALES,
+  KLYX_PRODUCT_RELEASE_LOCALES,
   KLYX_LOCALES,
   type KlyxLocale,
 } from "./klyx-i18n";
@@ -11,8 +11,10 @@ export const KLYX_TOLGEE_MANAGED_LOCALES = [
   ...KLYX_LOCALES,
 ] as readonly KlyxLocale[];
 
+// Runtime publication follows the product release allowlist, not the
+// existence of translated files. Non-French catalogs remain preserved/staged.
 export const KLYX_TOLGEE_PUBLISHED_LOCALES = [
-  ...KLYX_FULLY_TRANSLATED_LOCALES,
+  ...KLYX_PRODUCT_RELEASE_LOCALES,
 ] as readonly KlyxLocale[];
 
 const PUBLISHED_LOCALE_SET = new Set<string>(

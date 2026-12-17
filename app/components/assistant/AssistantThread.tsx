@@ -53,7 +53,80 @@ type BrainPayloadAction = {
   label?: string;
 };
 
+type BrainWorkflow = {
+  id?: string;
+  mode?: "request" | "earn" | "personal";
+  currentStep?: string;
+  status?: string;
+  version?: number;
+};
+
+type BrainMissionPlan = {
+  objective: string;
+  constraints: string[];
+  steps: Array<{
+    id: string;
+    capabilityId: string;
+    expectedOutcome: string;
+    capabilityStatus: "integrated" | "planned";
+    requiresConfirmation: boolean;
+  }>;
+};
+
+type MissionResearchResult = {
+  summary: string;
+  sources: Array<{
+    title: string;
+    url: string;
+    domain: string;
+  }>;
+  artifact?: {
+    id: string;
+    sha256: string;
+    expiresAt: string;
+  };
+  verification?: {
+    id: string;
+    verifierKey: string;
+    verdict: "passed";
+    factualAccuracy: "not_assessed";
+    checks: Record<string, unknown>;
+    createdAt: string;
+  };
+};
+
+type MissionResearchQueueResponse = {
+  ok?: boolean;
+  actionId?: string;
+};
+
+type MissionResearchStatusResponse = {
+  ok?: boolean;
+  status?: string;
+  errorCode?: string | null;
+  result?: MissionResearchResult;
+  artifact?: {
+    id: string;
+    type: string;
+    sha256: string;
+    expiresAt: string;
+  };
+  verification?: {
+    id: string;
+    verifierKey: string;
+    verdict: "passed";
+    factualAccuracy: "not_assessed";
+    checks: Record<string, unknown>;
+    createdAt: string;
+  };
+};
+
 type BrainPayload = {
+  workflow?: BrainWorkflow | null;
+  missionPlan?: BrainMissionPlan | null;
+  memoryUsed?: boolean;
+  memoryFields?: string[];
+  memoryMessage?: string | null;
   serviceSlug?: string | null;
   city?: string | null;
   date?: string | null;
@@ -132,6 +205,35 @@ function presentationReply(
   return value || fallbackQuestion;
 }
 
+function personalMissionPresentation(
+  locale: string,
+  workflow: BrainWorkflow | null | undefined
+): { label: string; status: string } | undefined {
+  if (workflow?.mode !== "personal") return undefined;
+
+  const labels = {
+    fr: { label: "Mission enregistrée", active: "En préparation", done: "Terminée" },
+    en: { label: "Mission saved", active: "In preparation", done: "Completed" },
+    nl: { label: "Missie opgeslagen", active: "In voorbereiding", done: "Voltooid" },
+    de: { label: "Aufgabe gespeichert", active: "In Vorbereitung", done: "Abgeschlossen" },
+  } as const;
+  const languageCode = locale.toLowerCase().split("-")[0];
+  const language = languageCode in labels ? (languageCode as keyof typeof labels) : "fr";
+  const selected = labels[language];
+
+  if (workflow.currentStep === "plan") {
+    return {
+      label: language === "fr" ? "Plan préparé" : selected.label,
+      status: language === "fr" ? "Capacités en attente" : selected.active,
+    };
+  }
+
+  return {
+    label: selected.label,
+    status: workflow.status === "completed" ? selected.done : selected.active,
+  };
+}
+
 function payloadAssistantAction(
   payload: BrainPayload | null
 ): AssistantAction | undefined {
@@ -195,9 +297,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "I need to organize a move",
       },
       {
-        id: "photo",
-        label: "Analyze a photo",
-        value: "I need help analyzing a photo",
+        id: "compare",
+        label: "Compare offers",
+        value: "Compare the prices of the best laptops under 800 euros",
       },
     ];
   }
@@ -215,9 +317,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "Ik wil een verhuizing organiseren",
       },
       {
-        id: "photo",
-        label: "Een foto analyseren",
-        value: "Ik wil een foto analyseren",
+        id: "compare",
+        label: "Offertes vergelijken",
+        value: "Vergelijk de prijzen van de beste laptops onder 800 euro",
       },
     ];
   }
@@ -235,9 +337,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
         value: "Ich möchte einen Umzug organisieren",
       },
       {
-        id: "photo",
-        label: "Ein Foto analysieren",
-        value: "Ich möchte ein Foto analysieren",
+        id: "compare",
+        label: "Angebote vergleichen",
+        value: "Vergleiche die Preise der besten Laptops unter 800 Euro",
       },
     ];
   }
@@ -254,9 +356,9 @@ function starterSuggestions(locale: string): readonly AssistantSuggestion[] {
       value: "Je dois organiser un déménagement",
     },
     {
-      id: "photo",
-      label: "Analyser une photo",
-      value: "J’ai besoin d’aide pour analyser une photo",
+      id: "compare",
+      label: "Comparer des offres",
+      value: "Compare les prix des meilleurs ordinateurs portables à moins de 800 €",
     },
   ];
 }
@@ -313,6 +415,9 @@ export default function AssistantThread() {
   const [errorMessage, setErrorMessage] = useState("");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const [phaseState, setPhaseState] = useState<PhaseState>("empty");
+  const [researchBusyStepId, setResearchBusyStepId] = useState<string | null>(null);
+  const [researchFeedback, setResearchFeedback] = useState("");
+  const [researchResult, setResearchResult] = useState<MissionResearchResult | null>(null);
 
   const conversationIdRef = useRef<string | null>(null);
   const requestGenerationRef = useRef(0);
@@ -377,6 +482,9 @@ export default function AssistantThread() {
       setErrorMessage("");
       setLiveAnnouncement("");
       setPhaseState("empty");
+      setResearchBusyStepId(null);
+      setResearchFeedback("");
+      setResearchResult(null);
     }
 
     function onHistoryNavigation() {
@@ -662,12 +770,22 @@ export default function AssistantThread() {
 
         if (visibleReply) {
           const action = payloadAssistantAction(nextPayload);
+          const mission = personalMissionPresentation(
+            locale,
+            nextPayload?.workflow
+          );
           additions.push({
             id: nextTurnId("assistant"),
             role: "assistant",
             content: visibleReply,
             variant: action ? "groundedAction" : "text",
             action,
+            mission,
+            missionPlan: nextPayload?.missionPlan ?? undefined,
+            memoryMessage:
+              nextPayload?.memoryUsed === true
+                ? nextPayload.memoryMessage ?? undefined
+                : undefined,
           });
         }
 
@@ -741,6 +859,121 @@ export default function AssistantThread() {
       router,
       t,
     ]
+  );
+
+  const startMissionResearch = useCallback(
+    async (stepId: string) => {
+      const requestedConversationId = conversationId;
+      if (!requestedConversationId) {
+        setResearchFeedback("Cette conversation ne possède pas encore d’identifiant de mission.");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        "Lancer une recherche web via OpenAI ? Le tarif public du tool web_search est de 0,01 $ par appel, auquel s’ajoutent les tokens du modèle (GPT-6.3 Astra : 8 $ / million en entrée et 40 $ / million en sortie). Une réponse réseau perdue peut rester facturée et ne sera pas relancée automatiquement. KLYX bloque la recherche si le plafond fournisseur n’est pas autorisé. Confirmer ?"
+      );
+      if (!confirmed) return;
+
+      setResearchBusyStepId(stepId);
+      setResearchFeedback("Vérification des autorisations et mise en file de la recherche…");
+      setResearchResult(null);
+
+      const stillOnConversation = () =>
+        conversationIdRef.current === requestedConversationId;
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          router.push("/login");
+          return;
+        }
+
+        const response = await fetch("/api/brain/mission-research", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            conversationId: requestedConversationId,
+            stepId,
+            confirmation: true,
+          }),
+        });
+        const queued = await responseBody<MissionResearchQueueResponse & { code?: string }>(response);
+        if (!response.ok || !queued.actionId) {
+          const code = typeof queued.code === "string" ? queued.code : "RESEARCH_REQUEST_FAILED";
+          throw new Error(code);
+        }
+
+        if (stillOnConversation()) {
+          setResearchFeedback("Recherche autorisée et mise en file. KLYX attend le reçu vérifié.");
+        }
+
+        for (let attempt = 0; attempt < 12; attempt += 1) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 2_000));
+          if (!stillOnConversation()) return;
+
+          const statusResponse = await fetch(
+            `/api/brain/mission-research?conversationId=${encodeURIComponent(requestedConversationId)}&actionId=${encodeURIComponent(queued.actionId)}`,
+            {
+              method: "GET",
+              headers: { Authorization: `Bearer ${session.access_token}` },
+              cache: "no-store",
+            }
+          );
+          const status = await responseBody<MissionResearchStatusResponse>(statusResponse);
+          if (!statusResponse.ok || status.ok !== true) {
+            throw new Error("RESEARCH_STATUS_UNAVAILABLE");
+          }
+
+          if (
+            status.status === "executed" &&
+            status.result &&
+            status.artifact &&
+            status.verification?.verdict === "passed"
+          ) {
+            setResearchResult({
+              ...status.result,
+              artifact: {
+                id: status.artifact.id,
+                sha256: status.artifact.sha256,
+                expiresAt: status.artifact.expiresAt,
+              },
+              verification: status.verification,
+            });
+            setResearchFeedback(
+              "Recherche terminée. L’empreinte du résultat et la provenance des liens ont été contrôlées. L’exactitude factuelle n’a pas été vérifiée indépendamment."
+            );
+            return;
+          }
+
+          if (status.status === "blocked" || status.status === "dead_lettered") {
+            setResearchFeedback("La recherche a été bloquée. Aucun résultat n’est considéré comme vérifié.");
+            return;
+          }
+        }
+
+        if (stillOnConversation()) {
+          setResearchFeedback("La recherche est toujours en file. Aucun résultat n’est présenté comme terminé tant que le worker n’a pas produit son reçu.");
+        }
+      } catch (error) {
+        if (!stillOnConversation()) return;
+        const code = error instanceof Error ? error.message : "RESEARCH_REQUEST_FAILED";
+        const message =
+          code.includes("WEB_SEARCH_DISABLED") || code.includes("COST_BLOCKED") || code.includes("KEY_MISSING")
+            ? "Recherche indisponible : le serveur n’autorise pas actuellement les dépenses du fournisseur."
+            : code.includes("CONFIRMATION_REQUIRED")
+              ? "Confirmation requise avant la mise en file."
+              : "La recherche n’a pas pu être confirmée. Vérifie son statut avant de relancer pour éviter un doublon.";
+        setResearchFeedback(message);
+      } finally {
+        if (stillOnConversation()) setResearchBusyStepId(null);
+      }
+    },
+    [conversationId, router]
   );
 
   const placeholder =
@@ -842,6 +1075,13 @@ export default function AssistantThread() {
                       content={turn.content}
                       variant={turn.variant}
                       action={turn.action}
+                      mission={turn.mission}
+                      missionPlan={turn.missionPlan}
+                      memoryMessage={turn.memoryMessage}
+                      onStartResearch={startMissionResearch}
+                      researchBusyStepId={researchBusyStepId}
+                      researchFeedback={researchFeedback}
+                      researchResult={researchResult}
                     />
                   )}
                 </li>

@@ -86,11 +86,29 @@ const FULLY_TRANSLATED_LOCALE_SET = new Set<string>(
   KLYX_FULLY_TRANSLATED_LOCALES
 );
 
-// Only expose locales whose critical page bundles are translated end-to-end.
-// All registered locales stay available to the locale engine so existing
-// shell/navigation packs and browser normalization can keep expanding safely.
+/**
+ * Product release policy is deliberately French-only while core mission
+ * execution, memory and cross-device continuity are being completed.
+ *
+ * EN/NL/DE translations remain preserved for the final localization pass;
+ * they are not exposed in the application or published runtime yet.
+ *
+ * KLYX_FULLY_TRANSLATED_LOCALES remains the resource-readiness inventory.
+ * KLYX_PRODUCT_RELEASE_LOCALES is the separate product-release allowlist.
+ */
+export const KLYX_PRODUCT_RELEASE_LOCALES = [
+  "fr",
+] as const satisfies readonly KlyxSelectableLocale[];
+
+export type KlyxProductReleaseLocale =
+  (typeof KLYX_PRODUCT_RELEASE_LOCALES)[number];
+
+const PRODUCT_RELEASE_LOCALE_SET = new Set<string>(
+  KLYX_PRODUCT_RELEASE_LOCALES
+);
+
 export const KLYX_LANGUAGE_OPTIONS = KLYX_REGISTERED_LANGUAGE_OPTIONS.filter(
-  (option) => FULLY_TRANSLATED_LOCALE_SET.has(option.value)
+  (option) => PRODUCT_RELEASE_LOCALE_SET.has(option.value)
 );
 
 export const KLYX_LOCALES = KLYX_REGISTERED_LANGUAGE_OPTIONS.map(
@@ -225,11 +243,11 @@ export function isKlyxFullyTranslatedLocale(
 
 export function normalizeKlyxSelectableLocale(
   value: string | null | undefined
-): KlyxSelectableLocale {
+): KlyxProductReleaseLocale {
   const normalized = normalizeKlyxLocale(value);
 
-  return isKlyxFullyTranslatedLocale(normalized)
-    ? normalized
+  return PRODUCT_RELEASE_LOCALE_SET.has(normalized)
+    ? (normalized as KlyxProductReleaseLocale)
     : "fr";
 }
 
@@ -249,14 +267,14 @@ export function resolveKlyxLocale(
 
 export function resolveKlyxSelectableLocale(
   candidates: readonly string[]
-): KlyxSelectableLocale {
+): KlyxProductReleaseLocale {
   for (const candidate of candidates) {
     const resolved = resolveSupportedToken(
       normalizeLocaleToken(candidate)
     );
 
-    if (resolved && isKlyxFullyTranslatedLocale(resolved)) {
-      return resolved;
+    if (resolved && PRODUCT_RELEASE_LOCALE_SET.has(resolved)) {
+      return resolved as KlyxProductReleaseLocale;
     }
   }
 

@@ -26,14 +26,14 @@ describe("KLYX public entry page-i18n integration", () => {
     expect(pageI18n).toContain("hasKlyxPublicPageTranslation");
   });
 
-  it("preserves public-entry behavior without internal evolution markers", () => {
+  it("uses a universal account entry rather than marketplace role destinations", () => {
     expect(publicActions).toContain("createClient()");
     expect(publicActions).toContain("supabase.auth.getUser()");
-    expect(publicActions).toContain('href="/dashboard"');
+    expect(publicActions).toContain('href="/assistant"');
     expect(publicActions).toContain('href="/accounts"');
     expect(publicActions).toContain('href="/login"');
-    expect(publicActions).toContain('href="/signup?type=client"');
-    expect(publicActions).toContain('href="/signup?type=provider"');
-    expect(publicActions).not.toMatch(/KLYX_[A-Z0-9_]*\d+_\d+/);
+    expect(publicActions).toContain('href="/signup"');
+    expect(publicActions).not.toContain("signup?type=client");
+    expect(publicActions).not.toContain("signup?type=provider");
   });
 });

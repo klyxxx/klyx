@@ -63,7 +63,7 @@ describe("KLYX global language batch 3 contract", () => {
       "Significant page-level coverage is still incomplete"
     );
     expect(documentation).toContain(
-      "FR/EN/NL/DE currently have the deepest reviewed page-level coverage"
+      "active application release is intentionally French-only"
     );
   });
 });

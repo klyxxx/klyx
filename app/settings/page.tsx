@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Bell,
+  Brain,
   ChevronRight,
   CreditCard,
   Languages,
@@ -374,6 +375,23 @@ export default function SettingsPage() {
             {t("title")}
           </h1>
         </header>
+
+        <Link
+          href="/settings/memory"
+          data-testid="settings-universal-memory-entry"
+          className="mt-6 flex min-h-14 items-center justify-between gap-4 border-y border-border py-3 transition hover:text-[#2563EB]"
+        >
+          <span className="flex items-center gap-3">
+            <Brain size={19} className="text-[#2563EB]" />
+            <span>
+              <span className="block text-sm font-semibold">Mémoire universelle</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Consentement et préférences de l’assistant
+              </span>
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-[#2563EB]" />
+        </Link>
 
         {messageKey && (
           <div

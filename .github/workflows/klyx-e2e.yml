@@ -17,6 +17,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/unified-mission-platform-foundation
 
 permissions:
   contents: read

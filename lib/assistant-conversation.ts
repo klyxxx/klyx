@@ -12,10 +12,16 @@ type MessagePayloadRow = {
   payload: Record<string, unknown> | null;
 };
 
+type ConversationHistoryRow = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 const KNOWN_INTENTS = new Set<AssistantIntent>([
   "service_need",
   "income_search",
   "mission_management",
+  "personal_task",
   "information",
   "clarification",
 ]);
@@ -52,6 +58,7 @@ export async function resolveAssistantConversation(params: {
 }): Promise<{
   conversationId: string;
   previousIntent: AssistantIntent | null;
+  history: ConversationHistoryRow[];
 }> {
   const {
     requestedConversationId,
@@ -75,6 +82,7 @@ export async function resolveAssistantConversation(params: {
     return {
       conversationId: (data as ConversationRow).id,
       previousIntent: null,
+      history: [],
     };
   }
 
@@ -112,11 +120,35 @@ export async function resolveAssistantConversation(params: {
 
   if (messageError) throw new Error(messageError.message);
 
+  const { data: recentMessages, error: historyError } = await supabaseAdmin
+    .from("brain_messages")
+    .select("role, content")
+    .eq("conversation_id", conversation.id)
+    .in("role", ["user", "assistant"])
+    .order("created_at", { ascending: false })
+    .limit(8);
+
+  if (historyError) throw new Error(historyError.message);
+
+  const history = (recentMessages ?? [])
+    .filter(
+      (row): row is ConversationHistoryRow =>
+        (row.role === "user" || row.role === "assistant") &&
+        typeof row.content === "string"
+    )
+    .reverse()
+    .map((row) => ({
+      role: row.role,
+      content: row.content.trim().slice(0, 1200),
+    }))
+    .filter((row) => row.content.length > 0);
+
   return {
     conversationId: conversation.id,
     previousIntent: payloadIntent(
       (lastMessage as MessagePayloadRow | null)?.payload ?? null
     ),
+    history,
   };
 }
 

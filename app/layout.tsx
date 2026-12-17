@@ -52,54 +52,62 @@ type SeoCopy = {
 
 const SEO_COPY: Partial<Record<KlyxLocale, SeoCopy>> = {
   fr: {
-    title: "KLYX — Tous vos services, simplement",
+    title: "KLYX — Assistant IA pour vos tâches quotidiennes",
     description:
-      "Trouvez, réservez et payez des prestataires de confiance pour tous les services du quotidien.",
+      "Décrivez un objectif. KLYX vous aide à le comprendre, l’organiser, mobiliser des outils et vérifier le résultat.",
     socialDescription:
-      "Trouvez, réservez et payez des prestataires de confiance depuis une seule plateforme.",
+      "Un assistant IA pour organiser vos tâches quotidiennes, préparer des actions et vérifier les résultats.",
     keywords: [
-      "services",
-      "prestataires",
-      "réservation",
+      "assistant IA",
+      "tâches quotidiennes",
+      "organisation",
+      "recherche",
+      "comparaison",
       "KLYX",
     ],
   },
   en: {
-    title: "KLYX — Everyday services, simply",
+    title: "KLYX — AI assistant for everyday tasks",
     description:
-      "Find, book and pay trusted providers for everyday services from one place.",
+      "Describe a goal. KLYX helps you understand it, plan the work, use suitable tools and verify the result.",
     socialDescription:
-      "Find, book and pay trusted providers from one simple platform.",
+      "An AI assistant to organize daily tasks, prepare actions and verify outcomes.",
     keywords: [
-      "services",
-      "providers",
-      "booking",
+      "AI assistant",
+      "everyday tasks",
+      "task planning",
+      "research",
+      "comparison",
       "KLYX",
     ],
   },
   nl: {
-    title: "KLYX — Dagelijkse diensten, eenvoudig",
+    title: "KLYX — AI-assistent voor dagelijkse taken",
     description:
-      "Vind, boek en betaal betrouwbare dienstverleners voor dagelijkse diensten op één plek.",
+      "Beschrijf een doel. KLYX helpt je het te begrijpen, de stappen te plannen, hulpmiddelen te gebruiken en het resultaat te controleren.",
     socialDescription:
-      "Vind, boek en betaal betrouwbare dienstverleners vanaf één eenvoudig platform.",
+      "Een AI-assistent om dagelijkse taken te organiseren, acties voor te bereiden en resultaten te controleren.",
     keywords: [
-      "diensten",
-      "dienstverleners",
-      "boeken",
+      "AI-assistent",
+      "dagelijkse taken",
+      "taakplanning",
+      "onderzoek",
+      "vergelijking",
       "KLYX",
     ],
   },
   de: {
-    title: "KLYX — Alltagsservices, einfach",
+    title: "KLYX — KI-Assistent für alltägliche Aufgaben",
     description:
-      "Finde, buche und bezahle vertrauenswürdige Anbieter für Alltagsservices an einem Ort.",
+      "Beschreibe ein Ziel. KLYX hilft dir, es zu verstehen, die Schritte zu planen, Werkzeuge einzusetzen und Ergebnisse zu überprüfen.",
     socialDescription:
-      "Finde, buche und bezahle vertrauenswürdige Anbieter über eine einfache Plattform.",
+      "Ein KI-Assistent, der alltägliche Aufgaben organisiert, Aktionen vorbereitet und Ergebnisse überprüft.",
     keywords: [
-      "Dienstleistungen",
-      "Anbieter",
-      "Buchung",
+      "KI-Assistent",
+      "Alltagsaufgaben",
+      "Aufgabenplanung",
+      "Recherche",
+      "Vergleich",
       "KLYX",
     ],
   },

@@ -7,8 +7,8 @@ This document defines the Tolgee integration path for KLYX.
 Use Tolgee as the translation-management plane for every locale already registered by KLYX, while keeping runtime exposure conservative.
 
 - Tolgee-managed locales: every locale in `KLYX_LOCALES`.
-- Runtime-published locales: only `KLYX_FULLY_TRANSLATED_LOCALES`.
-- Spanish (`es`) remains staged and must not appear in Settings until its critical surfaces are certified end-to-end.
+- Runtime-published locales: only `KLYX_PRODUCT_RELEASE_LOCALES` (currently French only).
+- EN/NL/DE translation catalogs remain preserved but are temporarily staged outside the application runtime. Spanish (`es`) also remains staged.
 - Routing, Supabase, Stripe, accounts, payments and API behavior remain outside the Tolgee migration.
 
 ## Why the CLI came first
@@ -64,7 +64,7 @@ The first production runtime slice is intentionally local and fail-safe.
 
 `KlyxLocaleProvider` resolves its shared shell/UI labels through `lib/klyx-tolgee-runtime.ts`. That bridge:
 
-- imports only the committed runtime-published catalogs: `fr`, `en`, `nl`, and `de`;
+- imports only the committed French runtime catalog;
 - reads `ui.*` keys from those Tolgee snapshots first;
 - falls back to the existing `translateKlyxUi` dictionary if a Tolgee key is absent or empty;
 - never imports staged `es.json` into the published runtime catalog;
@@ -74,7 +74,7 @@ The first production runtime slice is intentionally local and fail-safe.
 
 This means a reviewed Tolgee shell translation can reach KLYX after the normal Tolgee pull → PR → certified deploy flow, while the old dictionaries remain a production fallback during migration.
 
-The runtime catalog is typed against `KlyxSelectableLocale`, so promoting a locale requires the runtime bridge to explicitly provide that locale before TypeScript can pass.
+The runtime catalog is typed against `KlyxProductReleaseLocale`. EN/NL/DE snapshots remain on disk but are excluded from the runtime bridge and browser-visible language selector until the final localization pass.
 
 ## Tolgee Cloud project
 
@@ -160,7 +160,7 @@ Do not use the push command until the Tolgee project language tags intended for 
 
 Tolgee management and KLYX runtime publication are separate concerns.
 
-A locale may exist in `messages/tolgee` and in the Tolgee project while remaining hidden in KLYX. Promotion to Settings is controlled by `KLYX_FULLY_TRANSLATED_LOCALES` and requires a separate certified KLYX change.
+A locale may exist in `messages/tolgee` and in the Tolgee project while remaining hidden in KLYX. Promotion to Settings is controlled by `KLYX_PRODUCT_RELEASE_LOCALES` and requires a separate certified KLYX change. Translation readiness alone does not publish a language.
 
 For Spanish specifically:
 

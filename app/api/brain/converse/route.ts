@@ -23,9 +23,27 @@ import {
   getKlyxGuidedQuestion,
 } from "@/lib/brain/guided-question";
 import { resolveAssistantWorkflow } from "@/lib/brain/orchestrator/assistant-workflow";
+import {
+  loadKlyxPersonalMissionObjective,
+  loadLatestKlyxMissionPlan,
+  persistKlyxMissionPlan,
+} from "@/lib/brain/orchestrator/mission-plan-runtime";
+import { toKlyxPublicMissionPlan } from "@/lib/brain/orchestrator/mission-plan-presentation";
 import { withoutKlyxLlmShadow } from "@/lib/brain/llm/shadow";
 import { parseBrainRespondRequest } from "@/lib/brain/respond-http-boundary";
-import { generateKlyxAiReply } from "@/lib/klyx-ai";
+import {
+  generateKlyxAiReply,
+  generateKlyxPersonalMissionTurn,
+  isKlyxAiEnabled,
+} from "@/lib/klyx-ai";
+import {
+  buildUniversalMemoryApplication,
+  loadAndAuditUniversalMemoryForUse,
+} from "@/lib/universal-memory";
+import {
+  universalMemoryFieldLabels,
+  wantsUniversalMemory,
+} from "@/lib/universal-memory-contract";
 import { isKlyxAssistantMessageTooLong } from "@/lib/klyx-assistant-message-limits";
 import { localizeKlyxGroundedAction } from "@/lib/klyx-grounded-action-i18n";
 import { getServerKlyxLocale } from "@/lib/klyx-server-i18n";
@@ -445,8 +463,74 @@ export async function POST(request: Request) {
       });
     }
 
+    let workflow = await resolveAssistantWorkflow({
+      accountId: account.id,
+      profileId: canonicalProfile.id,
+      conversationId: conversationState.conversationId,
+      intent: route.intent,
+      context: {
+        assistantIntent: route.intent,
+        intentConfidence: route.confidence,
+        ...(route.intent === "personal_task"
+          ? { missionObjective: message }
+          : {}),
+      },
+    });
+
+    let savedMissionPlan:
+      | Awaited<ReturnType<typeof loadLatestKlyxMissionPlan>>
+      | null = null;
+    let authoritativeMissionObjective: string | null = null;
+
+    if (
+      route.intent === "personal_task" &&
+      workflow?.mode === "personal"
+    ) {
+      if (workflow.currentStep === "plan") {
+        savedMissionPlan = await loadLatestKlyxMissionPlan({
+          accountId: account.id,
+          profileId: canonicalProfile.id,
+          workflow,
+        });
+      } else {
+        authoritativeMissionObjective =
+          await loadKlyxPersonalMissionObjective({
+            accountId: account.id,
+            profileId: canonicalProfile.id,
+            workflowId: workflow.id,
+          });
+      }
+    }
+
+    let missionMemorySummary: string[] = [];
+    let missionMemoryFields: import("@/lib/universal-memory-contract").UniversalMemoryField[] = [];
+
+    if (
+      route.intent === "personal_task" &&
+      workflow?.mode === "personal" &&
+      workflow.currentStep === "comprehension" &&
+      wantsUniversalMemory(message) &&
+      isKlyxAiEnabled()
+    ) {
+      // The database RPC checks consent and writes the field-only usage
+      // audit atomically before any preference values reach the LLM provider.
+      const memoryContext = await loadAndAuditUniversalMemoryForUse(
+        canonicalProfile.id
+      );
+      const memoryApplication =
+        buildUniversalMemoryApplication(memoryContext);
+
+      if (memoryApplication.usedFields.length > 0) {
+        missionMemorySummary = memoryApplication.summary;
+        missionMemoryFields = memoryApplication.usedFields;
+      }
+    }
+
     let reply = "";
     let aiMode: "openai" | "fallback" = "fallback";
+    let personalMissionTurn:
+      | Awaited<ReturnType<typeof generateKlyxPersonalMissionTurn>>
+      | null = null;
     const payload: Record<string, unknown> = {
       assistantIntent: route.intent,
       intentConfidence: route.confidence,
@@ -466,6 +550,24 @@ export async function POST(request: Request) {
       });
       reply = management.reply;
       payload.assistantAction = management.action;
+    } else if (route.intent === "personal_task") {
+      if (workflow?.currentStep === "plan") {
+        if (!savedMissionPlan) {
+          throw new Error("KLYX_MISSION_PLAN_LOAD_REQUIRED");
+        }
+        reply =
+          "Le plan de cette mission est déjà enregistré. Je le conserve comme référence ; les étapes qui nécessitent un outil non encore intégré ne seront pas exécutées. Aucune action externe n’a été lancée.";
+      } else {
+        personalMissionTurn = await generateKlyxPersonalMissionTurn({
+          message,
+          firstName: canonicalProfile.firstName || undefined,
+          conversationHistory: conversationState?.history ?? [],
+          authoritativeObjective: authoritativeMissionObjective ?? undefined,
+          memorySummary: missionMemorySummary,
+        });
+        reply = personalMissionTurn.reply;
+        aiMode = personalMissionTurn.mode;
+      }
     } else if (route.intent === "information") {
       const information = await generateKlyxAiReply({
         message,
@@ -476,22 +578,49 @@ export async function POST(request: Request) {
     } else {
       reply =
         route.clarificationQuestion ??
-        "Tu veux que KLYX trouve un service, cherche des missions rémunérées ou gère une mission existante ?";
+        "Tu veux que KLYX trouve un service, cherche des missions rémunérées, organise une tâche personnelle ou réponde à une question ?";
     }
 
-    const workflow = await resolveAssistantWorkflow({
-      accountId: account.id,
-      profileId: canonicalProfile.id,
-      conversationId: conversationState.conversationId,
-      intent: route.intent,
-      context: {
-        assistantIntent: route.intent,
-        intentConfidence: route.confidence,
-      },
-    });
+    if (workflow?.mode === "personal") {
+      if (
+        workflow.currentStep === "comprehension" &&
+        personalMissionTurn?.readyToPlan === true &&
+        personalMissionTurn.plan
+      ) {
+        const persisted = await persistKlyxMissionPlan({
+          accountId: account.id,
+          profileId: canonicalProfile.id,
+          workflow,
+          plan: personalMissionTurn.plan,
+        });
+        workflow = persisted.workflow;
+        payload.missionPlan = toKlyxPublicMissionPlan(persisted.plan);
+      } else if (workflow.currentStep === "plan") {
+        const persisted =
+          savedMissionPlan ??
+          (await loadLatestKlyxMissionPlan({
+            accountId: account.id,
+            profileId: canonicalProfile.id,
+            workflow,
+          }));
+
+        if (persisted) {
+          payload.missionPlan = toKlyxPublicMissionPlan(persisted.plan);
+        }
+      }
+    }
 
     if (workflow) {
       payload.workflow = workflow;
+    }
+
+    if (missionMemoryFields.length > 0) {
+      payload.memoryUsed = true;
+      payload.memoryFields = missionMemoryFields;
+      payload.memoryMessage =
+        "J’ai repris tes préférences enregistrées : " +
+        universalMemoryFieldLabels(missionMemoryFields).join(", ") +
+        ".";
     }
 
     await appendAssistantExchange({
@@ -508,7 +637,8 @@ export async function POST(request: Request) {
         payload,
         aiMode,
         routedIntent: route.intent,
-        deterministicSafety: route.intent !== "information",
+        deterministicSafety:
+          route.intent !== "information" && route.intent !== "personal_task",
       },
       {
         headers: rateLimitResponseHeaders(policy, rateLimit),

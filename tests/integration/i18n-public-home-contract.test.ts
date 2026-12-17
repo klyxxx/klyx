@@ -23,7 +23,7 @@ describe("KLYX full public homepage i18n contract", () => {
     expect(content).toContain("translateKlyxPublicHome(locale, key)");
   });
 
-  it("preserves the product journey and explicit signup destinations without internal evolution markers", () => {
+  it("keeps the universal journey and generic account destination", () => {
     const page = read("app/page.tsx");
     const content = read("app/components/PublicHomeContent.tsx");
 
@@ -32,10 +32,10 @@ describe("KLYX full public homepage i18n contract", () => {
     expect(content).toContain("<JourneyStep");
     expect(content).toContain('number="01"');
     expect(content).toContain('number="04"');
-    expect(content).toContain('href="/signup?type=client"');
-    expect(content).toContain('href="/signup?type=provider"');
-    expect(content).toContain('href="/login"');
     expect(content).toContain('href="/signup"');
+    expect(content).toContain('href="/login"');
+    expect(content).not.toContain("signup?type=client");
+    expect(content).not.toContain("signup?type=provider");
   });
 
   it("keeps session actions and install navigation without introducing transaction mutations", () => {
@@ -50,7 +50,7 @@ describe("KLYX full public homepage i18n contract", () => {
     expect(content).not.toContain("stripe");
   });
 
-  it("renders safety and role copy through certified homepage dictionary keys", () => {
+  it("uses universal account copy and explicit transaction boundaries", () => {
     const content = read("app/components/PublicHomeContent.tsx");
     const helper = read("lib/klyx-page-i18n.ts");
 
@@ -58,22 +58,27 @@ describe("KLYX full public homepage i18n contract", () => {
       "journeyConfirmText",
       "safetyTitle",
       "safetyDescription",
-      "clientDescription",
-      "providerDescription",
-      "roleNote",
+      "accountTitle",
+      "accountDescription",
+      "accountBenefitUnderstand",
+      "accountBenefitPlan",
+      "accountBenefitContinuity",
     ]) {
       expect(content).toContain(`t("${key}")`);
     }
 
-    expect(content).not.toContain(
-      "Publication de demande, réservation, paiement, annulation et remboursement"
+    expect(content).not.toContain("clientDescription");
+    expect(content).not.toContain("providerDescription");
+    expect(helper).toContain(
+      "Aucun paiement, réservation, publication ou engagement sensible ne part sans confirmation explicite."
     );
     expect(helper).toContain(
-      "Publication de demande, réservation, paiement, annulation et remboursement restent soumis à une action explicite de ta part."
+      "No payment, booking, publication or sensitive commitment proceeds without your explicit confirmation."
     );
     expect(helper).toContain(
-      "Publishing a request, booking, payment, cancellation and refund remain subject to an explicit action from you."
+      "les achats et abonnements restent rattachés au compte principal"
     );
+    expect(helper).toContain("Purchases and subscriptions remain attached to the main account.");
   });
 
   it("localizes PWA button states without changing installation mechanics", () => {

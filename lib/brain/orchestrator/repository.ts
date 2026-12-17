@@ -10,6 +10,10 @@ import {
   type WorkflowStatus,
   type WorkflowStep,
 } from "@/lib/brain/orchestrator/state-machine";
+import {
+  assertPersonalMissionVerificationEvidence,
+  type PersonalMissionVerificationEvidence,
+} from "@/lib/brain/orchestrator/personal-verification";
 
 type RpcWorkflowRow = {
   workflow_id: string;
@@ -152,13 +156,23 @@ export async function createOrResumeWorkflow(params: {
       mode: params.mode,
     });
 
+    if (current && params.mode === "personal") {
+      // Keep the original mission objective immutable across conversational
+      // follow-ups. The conversation history carries later constraints.
+      return current;
+    }
+
     if (!current) {
-      await resumeOrphanedWorkflow({
+      const resumed = await resumeOrphanedWorkflow({
         accountId: params.accountId,
         profileId: params.profileId,
         conversationId: params.conversationId,
         mode: params.mode,
       });
+
+      if (resumed && params.mode === "personal") {
+        return resumed;
+      }
     }
   }
 
@@ -202,6 +216,35 @@ export async function transitionWorkflow(params: {
       p_event_type: params.eventType,
       p_actor_type: params.actorType,
       p_payload: params.payload ?? {},
+    }
+  );
+
+  if (error) throw new Error(error.message);
+
+  return snapshotFromRow(firstRpcRow(data));
+}
+
+export async function completePersonalWorkflow(params: {
+  accountId: string;
+  workflow: WorkflowSnapshot;
+  evidence: PersonalMissionVerificationEvidence;
+}): Promise<WorkflowSnapshot> {
+  if (
+    params.workflow.mode !== "personal" ||
+    params.workflow.currentStep !== "verification"
+  ) {
+    throw new Error("KLYX_PERSONAL_MISSION_VERIFICATION_REQUIRED");
+  }
+
+  assertPersonalMissionVerificationEvidence(params.evidence);
+
+  const { data, error } = await supabaseAdmin.rpc(
+    "klyx_complete_personal_workflow",
+    {
+      p_workflow_id: params.workflow.id,
+      p_account_id: params.accountId,
+      p_expected_version: params.workflow.version,
+      p_evidence: params.evidence,
     }
   );
 
