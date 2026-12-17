@@ -1,5 +1,6 @@
 begin;
 
+create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.klyx_mission_artifacts (
@@ -117,6 +118,10 @@ declare
 begin
   if p_artifact_type is distinct from 'research.web_report'
      or p_schema_version is distinct from 1
+     or p_action_result is null
+     or jsonb_typeof(p_action_result) is distinct from 'object'
+     or p_verification_evidence is null
+     or jsonb_typeof(p_verification_evidence) is distinct from 'object'
      or p_content is null
      or jsonb_typeof(p_content) is distinct from 'object'
      or p_content_canonical is null
